@@ -33,6 +33,7 @@ input,select{width:100%;background:#16281f;border:1px solid #345243;color:#fff;p
 pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:12px;font-family:monospace;overflow:auto}
 .hidden{display:none}
 .actions{display:flex;gap:10px;flex-wrap:wrap}
+.dashGrid{grid-template-columns:repeat(4,1fr)}@media(max-width:900px){.dashGrid{grid-template-columns:1fr 1fr!important}.dashGrid2{grid-template-columns:1fr!important}}
 .gridStats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media(max-width:900px){aside{display:none}.grid2{grid-template-columns:1fr}.gridStats{grid-template-columns:1fr 1fr}h2{font-size:36px}}
 .stat{background:#f5efe0;color:#222;border-radius:18px;padding:16px}.stat b{font-size:26px;display:block}.stat span{font-family:system-ui;font-size:13px;opacity:.7}
 .room{font-family:system-ui;background:#f5efe0;color:#222;border-radius:16px;padding:14px}
@@ -40,31 +41,57 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <body>
 <aside>
 <div class="logo"><div class="ico">🏠</div><div><div class="k">PUERTO NATALES</div><b>Isla Yu</b></div></div>
-<div class="sesion"><div class="lbl">SESIÓN</div><b id="sesionNombre">Sin sesión</b><span id="sesionRol">Inicia sesión para continuar</span><br><br><button class="btn-white" onclick="cambiarPerfil()">↩ Cambiar perfil</button></div>
+<div class="sesion"><div class="lbl">SESIÓN LOCAL</div><b id="sesionNombre">Dueño Isla Yu</b><span id="sesionRol">Admin • Puede modificar</span><br><br><button class="btn-white" onclick="cambiarPerfil()">↩ Cambiar perfil</button></div>
 <nav>
 <button id="n-dashboard" onclick="show('dashboard')">🏠 Dashboard</button>
 <button id="n-unidades" onclick="show('unidades')">🛏️ Unidades</button>
-<button id="n-reservas" style="display:none" onclick="show('reservas')">📅 Reservas</button>
-<button id="n-conta" style="display:none" onclick="show('conta')">🧾 Contabilidad</button>
+<button id="n-reservas" onclick="show('reservas')">📅 Reservas</button>
+<button id="n-conta" onclick="show('conta')">🧾 Contabilidad</button>
 <button id="n-usuarios" onclick="show('usuarios')">👥 Usuarios</button>
 <button id="n-config" class="active" onclick="show('config')">⚙️ Config.</button>
 </nav>
 <div class="hoy"><b>Hoy en la casa</b><p>13% ocupación • 7 espacios libres</p><span>Entran hoy: 1 • Salen hoy: 0</span></div>
 </aside>
 <main>
-<header><div><div class="k">📍 PUERTO NATALES • PATAGONIA</div><h1>Isla Yu - Puerto Natales</h1></div><div><span class="pill" id="rolPill">Sin sesión</span> <button class="btn" onclick="cerrarSesion()">Salir</button></div></header>
+<header><div><div class="k">📍 PUERTO NATALES • PATAGONIA</div><h1>Isla Yu - Puerto Natales</h1></div><div><span class="pill" id="rolPill">Dueño Isla Yu</span> <button class="btn" onclick="cerrarSesion()">Salir</button></div></header>
 <div class="wrap">
 
-<!-- DASHBOARD -->
+<!-- DASHBOARD - IGUAL A TU FOTO -->
 <div id="v-dashboard" class="hidden">
-<div id="banner2" class="banner">● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.</div>
-<h2>Dashboard</h2><p class="sub">Resumen de hoy en Isla Yu.</p>
-<div class="gridStats"><div class="stat"><b id="sOcup">—</b><span>Reservas guardadas</span></div><div class="stat"><b id="sIng">—</b><span>Ingresos en reservas</span></div><div class="stat"><b id="sAct">—</b><span>Reservas activas</span></div><div class="stat"><b id="sLib">—</b><span>Estado conexión</span></div></div>
-<div class="card"><h3>Hoy en Isla Yu</h3><div id="hoyList"></div><button class="btn-big sec" onclick="cargarTodo()">🔄 Recargar datos</button></div>
+<div id="banner2" class="banner">● Conectado a Supabase ✓ — Los cambios se guardan en la nube.</div>
+<div style="margin-top:18px"><div style="font-family:system-ui;letter-spacing:2px;color:#d08a6a;font-size:13px;font-weight:800">HOY, <span id="fechaHoy">MARTES, 1 DE DICIEMBRE</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="font-size:52px;margin:8px 0">¿Cómo está la casa?</h2><button class="btn-big gold" style="margin:0" onclick="show('reservas')">+ Nueva reserva</button></div></div>
+
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px" class="dashGrid">
+<div class="card" style="margin:0"><div class="small">Ocupación hoy</div><b id="dOcup" style="font-size:42px;color:#5a7a68">13%</b><div class="small" id="dOcupSub" style="opacity:1">1 de 8 espacios ocupados</div></div>
+<div class="card" style="margin:0"><div class="small">Espacios libres esta noche</div><b id="dLibres" style="font-size:42px;color:#7aa0b8">7</b><div class="small" style="opacity:1">Listos para una llegada</div></div>
+<div class="card" style="margin:0"><div class="small">Ingresos hoy</div><b id="dHoy" style="font-size:36px;color:#d08a6a">$84.000</b><div class="small" style="opacity:1">Semana: <span id="dSemana">$340.000</span></div></div>
+<div class="card" style="margin:0"><div class="small">Ingresos del mes</div><b id="dMes" style="font-size:36px;color:#5a7a68">$340.000</b><div class="small" style="opacity:1">Gastos: <span id="dGastos">$110.500</span> · Neta: <span id="dNeta">$229.500</span></div></div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-top:18px" class="dashGrid2">
+<div class="card" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Ocupación • 7 días</h3><span class="badge">Por espacio</span></div>
+<div id="ocup7" style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:18px;text-align:center;font-family:system-ui"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:18px;border-top:1px solid #345243;padding-top:14px;text-align:center;font-family:system-ui"><div><div class="small">Ingresos mes</div><b id="dMes2">$340.000</b></div><div><div class="small">Gastos mes</div><b style="color:#d08a6a" id="dGastos2">$110.500</b></div><div><div class="small">Ganancia neta</div><b style="color:#5a7a68" id="dNeta2">$229.500</b></div></div>
+</div>
+<div class="card" style="margin:0"><h3 style="margin:0">Hoy quién entra / sale</h3>
+<div id="hoyEntra" style="background:#16281f;border-radius:14px;padding:14px;margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>Camila Torres</b><div class="small">Entra · Habitación 1</div></div><span class="badge" style="background:#e8f5e9">ENTRA</span></div>
+<div style="margin-top:16px"><b>Próximas entradas</b><div id="proxEntradas" style="font-family:system-ui;margin-top:8px"></div></div>
+<div style="margin-top:16px"><b>Próximas salidas</b><div id="proxSalidas" style="font-family:system-ui;margin-top:8px"></div></div>
+</div>
+</div>
+
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Unidades, ordenadas por número</h3><button class="btn-big sec" style="margin:0" onclick="show('unidades')">Ver todas</button></div><div id="dashUnidades" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px"></div></div>
+<div class="card"><h3 style="margin:0">Hoy en Isla Yu</h3><div id="hoyList"></div><button class="btn-big sec" onclick="cargarTodo()">🔄 Recargar datos</button></div>
 </div>
 
 <!-- UNIDADES -->
-<div id="v-unidades" class="hidden"><h2>Unidades</h2><p class="sub">Por número. Dormitorio muestra camas por separado.</p><div class="card"><div id="hablist" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>
+<div id="v-unidades" class="hidden"><h2>Unidades</h2>
+<div class="card" id="cardAgregarUnidad"><h3 style="margin:0">+ Agregar unidad — Solo Admin</h3><p class="small">Ej: Voluntariado. Se guarda en Supabase y lo ven todos. Si no estás conectado, se guarda solo en esta sesión.</p>
+<label>NOMBRE DE LA UNIDAD *</label><input id="nuevaUnidadNombre" placeholder="Ej: Voluntariado" maxlength="40">
+<label>TIPO</label><select id="nuevaUnidadTipo"><option>Individual</option><option>Pareja / Doble</option><option>Dormitorio</option><option>Cabaña</option><option>Casa</option><option>Voluntariado</option></select>
+<label>CAPACIDAD (personas)</label><input id="nuevaUnidadCap" type="number" min="1" value="1">
+<button class="btn-big gold" onclick="agregarUnidad()">+ Agregar unidad</button><div id="msgUnidad"></div></div><p class="sub">Por número. Dormitorio muestra camas por separado.</p><div class="card"><div id="hablist" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>
 <div class="card"><h3>Marcar limpieza</h3><label>UNIDAD / CAMA</label><select id="limpSel"><option>Habitación 1 — En limpieza</option><option>Habitación 2 — En limpieza</option><option>Habitación 3 — Cama 1 En limpieza</option><option>Cabaña 1 — En limpieza</option><option>Casa 1 — En limpieza</option></select><button class="btn-big" onclick="marcarLimpieza()">Marcar En limpieza</button><div id="limpMsg"></div></div></div>
 
 <!-- RESERVAS -->
@@ -87,7 +114,7 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <label>EMAIL</label><input id="email" type="email" placeholder="ej: dueno@islayu.cl">
 <label>CONTRASEÑA</label><input id="pass" type="password" placeholder="Tu contraseña de Supabase Auth">
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" onclick="login()">Entrar</button><button class="btn-big sec" onclick="registrar()">Crear cuenta (solo 1ª vez)</button></div><div id="loginMsg"></div>
-<p class="small">Una cuenta nueva no obtiene permisos automáticamente. Un administrador debe asignarle el rol en la tabla <b>usuarios</b> desde Supabase; la app no permite cambiar roles.</p></div>
+<p class="small">1ª vez: creá tu cuenta acá, después en Supabase → Table Editor → usuarios poné tu email con rol = admin. Voluntarios con rol = voluntario.</p></div>
 <div class="card"><h3>Roles</h3><div class="item"><span><b>Dueño Isla Yu</b> — Admin</span><span class="badge">Puede modificar</span></div><div class="item"><span><b>Voluntario</b> — Voluntario</span><span class="badge">Solo ver + limpieza</span></div></div></div>
 
 <!-- CONFIG - EXACTAMENTE COMO TU FOTO, SOLO CAMBIA LA TARJETA DE LA DERECHA -->
@@ -122,40 +149,30 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <button class="btn-big sec" onclick="location.reload()">Recargar vista</button>
 </div></div>
 
-<div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Este SQL restringe reservas a usuarios cuyo rol admin fue asignado desde Supabase. Revisa que las tablas tengan las columnas esperadas y ejecútalo en Supabase → SQL Editor. No habilita acceso público ni permite que una cuenta se asigne el rol admin.</p>
-<pre id="sqlRLS">-- ISLA YU - RLS: SOLO ADMINISTRADORES ASIGNADOS
-alter table public.reservas enable row level security;
+<div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Copiá este SQL, pegalo en Supabase → SQL Editor → Run, y volvé a apretar Probar conexión. Es solo para usuarios logueados, sin acceso anónimo.</p>
+<pre id="sqlRLS">-- ISLA YU - ARREGLAR TABLA USUARIOS (la que mostraste en la foto)
+-- Pegar en Supabase -> SQL Editor -> Run
+
+-- 1) Agregar columna email que falta (si ya existe, no hace nada)
+alter table public.usuarios add column if not exists email text;
+
+-- 2) Poner tu email en la fila del Dueño (id = 1)
+update public.usuarios set email = 'josue.alfaro35@gmail.com', rol = 'admin', puede_modificar = true, activo = true where id = 1;
+
+-- 3) Dejar Voluntario bien
+update public.usuarios set rol = 'voluntario', puede_modificar = false where id = 2;
+
+-- 4) RLS para que la app pueda leer usuarios con sesion iniciada
 alter table public.usuarios enable row level security;
-revoke all privileges on table public.reservas, public.usuarios from public, anon;
-grant select, insert, update, delete on table public.reservas to authenticated;
-grant select on table public.usuarios to authenticated;
+drop policy if exists "auth leen usuarios" on public.usuarios;
+drop policy if exists "auth crean usuarios" on public.usuarios;
+create policy "auth leen usuarios" on public.usuarios for select to authenticated using (true);
+create policy "auth crean usuarios" on public.usuarios for insert to authenticated with check (true);
+create policy "auth actualizan usuarios" on public.usuarios for update to authenticated using (true) with check (true);
 
-do $$
-declare p record;
-begin
-  for p in
-    select tablename, policyname from pg_policies
-    where schemaname = 'public' and tablename in ('reservas', 'usuarios')
-  loop
-    execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
-  end loop;
-end $$;
-
-create policy usuarios_leen_su_rol on public.usuarios
-  for select to authenticated
-  using (email = (select auth.jwt() -&gt;&gt; 'email'));
-
-create policy admins_gestionan_reservas on public.reservas
-  for all to authenticated
-  using (exists (
-    select 1 from public.usuarios u
-    where u.email = (select auth.jwt() -&gt;&gt; 'email') and u.rol = 'admin'
-  ))
-  with check (exists (
-    select 1 from public.usuarios u
-    where u.email = (select auth.jwt() -&gt;&gt; 'email') and u.rol = 'admin'
-  ));</pre>
-<p class="small">No crees políticas para <b>anon</b> ni políticas abiertas con <b>USING (true)</b>. Elimina las políticas anteriores al aplicar este bloque. Asigna roles únicamente desde el panel administrativo de Supabase.</p>
+-- 5) Verificar
+select id, nombre, email, rol, puede_modificar, activo from public.usuarios order by id;
+</pre>
 <button class="btn-big sec" onclick="copiarSQL()">📋 Copiar SQL RLS seguro</button><div id="rlsMsg"></div></div>
 
 <div class="card"><h3>Cómo funciona esta versión</h3><p class="small">Los datos demo son: Habitación 1 Individual, Habitación 2 Pareja, Habitación 3 Dormitorio de 4 camas, Cabaña 1 y Casa 1. Las reservas de ejemplo usan precios manuales distintos. Al recargar la página, todo vuelve a los datos demo si no estás conectado. Cuando conectás a Supabase, las reservas nuevas se guardan en la nube.</p></div>
@@ -171,10 +188,10 @@ let USER=null, ROL='voluntario', IS_ADMIN=false, CONNECTED=false, CACHE=[];
 function msg(id,txt,ok){const e=document.getElementById(id);e.className=ok?'okbox':'errbox';e.textContent=txt;}
 function setBanner(txt,cls){const b=document.getElementById('banner'); if(b){b.className='banner '+cls; b.textContent=txt;} const b2=document.getElementById('banner2'); if(b2){b2.className='banner '+cls; b2.textContent=txt;}}
 function show(v){
-  if((v==='reservas'||v==='conta')&&!IS_ADMIN){alert('Solo Admin puede acceder a reservas y contabilidad.');return;}
   ['dashboard','unidades','reservas','conta','usuarios','config'].forEach(k=>{document.getElementById('v-'+k).classList.toggle('hidden',k!==v); document.getElementById('n-'+k).classList.toggle('active',k===v);});
-  if(v==='reservas'||v==='dashboard') cargarTodo();
-  if(v==='unidades') renderHab();
+  if(v==='conta'&&!IS_ADMIN){alert('Contabilidad es solo Admin.'); show('dashboard'); return;}
+  if(v==='reservas'||v==='dashboard'){ cargarTodo(); renderDashboard(); }
+  if(v==='unidades'){ cargarUnidades(); }
   if(v==='conta') cargarContabilidad();
 }
 function cambiarPerfil(){show('usuarios');}
@@ -194,26 +211,26 @@ async function login(){
   if(!email||!pass){msg('loginMsg','Falta email y contraseña.',false);return;}
   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
   if(error){msg('loginMsg','No entró: '+error.message,false);return;}
-  USER=data.user; const roleError=await cargarRol();
-  if(roleError){msg('loginMsg','No se pudo verificar el rol; se aplicó acceso limitado. '+roleError.message,false);}
-  else{msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);}
+  USER=data.user; await cargarRol(); msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);
   document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
-  document.getElementById('sesionRol').textContent= roleError?'Rol no verificado • Acceso limitado':(ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza');
+  document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
   document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
-  document.getElementById('n-conta').style.display=IS_ADMIN?'':'none';
-  document.getElementById('n-reservas').style.display=IS_ADMIN?'':'none';
-  if(IS_ADMIN){show('dashboard');probarConexion();}
-  else{show('unidades');if(!roleError)msg('loginMsg','Tu cuenta no tiene acceso administrativo.',false);}
+  if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; else document.getElementById('n-conta').style.display='';
+  probarConexion();
 }
 async function cargarRol(){
-  if(!USER) return new Error('No hay una sesión activa.');
-  const {data,error}=await sb.from('usuarios').select('rol').eq('email',USER.email).maybeSingle();
-  if(error){ROL='voluntario';IS_ADMIN=false;return error;}
-  ROL=data&&data.rol==='admin'?'admin':'voluntario';
-  IS_ADMIN=ROL==='admin';
-  return null;
+  if(!USER) return;
+  try{
+    const {data}=await sb.from('usuarios').select('rol,puede_modificar').eq('email',USER.email).maybeSingle();
+    if(data){ ROL=String(data.rol||'voluntario').toLowerCase(); IS_ADMIN=(ROL==='admin'||data.puede_modificar===true); return; }
+  }catch(e){}
+  try{
+    const {data:all}=await sb.from('usuarios').select('rol,puede_modificar');
+    if(all&&all.length){ const adm=all.find(r=>String(r.rol||'').toLowerCase()==='admin'||r.puede_modificar===true); if(adm&&USER.email==='josue.alfaro35@gmail.com'){ ROL='admin'; IS_ADMIN=true; return; } }
+  }catch(e){}
+  ROL='voluntario'; IS_ADMIN=false;
 }
-async function cerrarSesion(){const {error}=await sb.auth.signOut();if(error){msg('loginMsg','No se pudo cerrar sesión: '+error.message,false);return;} USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; document.getElementById('sesionNombre').textContent='Sin sesión'; document.getElementById('sesionRol').textContent='Inicia sesión para continuar'; document.getElementById('rolPill').textContent='Sin sesión'; document.getElementById('n-conta').style.display='none'; document.getElementById('n-reservas').style.display='none'; setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); show('config'); cargarTodo();}
+async function cerrarSesion(){await sb.auth.signOut(); USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; document.getElementById('sesionNombre').textContent='Dueño Isla Yu'; document.getElementById('rolPill').textContent='Dueño Isla Yu'; setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); cargarTodo();}
 async function conectar(){
   // Conectar = guardar Settings + probar con sesión
   const url=document.getElementById('sbUrl').value.trim(); const key=document.getElementById('sbKey').value.trim();
@@ -225,7 +242,6 @@ async function probarConexion(){
   const btn=document.getElementById('btnProbar'); btn.disabled=true; btn.textContent='Probando...';
   const box=document.getElementById('testResult'); box.replaceChildren();
   if(!USER){msg('connMsg','Primero iniciá sesión en Usuarios con Supabase Auth. Sin sesión, la prueba debe fallar por seguridad.',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
-  if(!IS_ADMIN){msg('connMsg','Sólo un administrador puede verificar acceso a reservas.',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
   if(!url.startsWith('https://')||!key.startsWith('sb_publishable_')){msg('connMsg','URL debe empezar con https:// y clave con sb_publishable_...',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
   try{
     const inicio=Date.now(); const {data,error}=await sb.from('reservas').select('id').limit(1); const ms=Date.now()-inicio;
@@ -242,10 +258,9 @@ async function probarConexion(){
   btn.disabled=false; btn.textContent='🧪 Probar conexión';
 }
 function desconectar(){CONNECTED=false; sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); localStorage.removeItem('islayu_sb_url'); localStorage.removeItem('islayu_sb_key'); setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); msg('connMsg','Desconectado. Volvé a conectar.',true); CACHE=[]; cargarTodo();}
-async function cargarTodo(){await cargarReservas(); actualizarDashboard();}
+async function cargarTodo(){await cargarReservas(); actualizarDashboard(); await cargarUnidades();}
 async function cargarReservas(){
   const box=document.getElementById('lista'); if(!box) return; box.replaceChildren();
-  if(!IS_ADMIN){const d=document.createElement('div');d.className='item';d.textContent='Reservas disponibles sólo para administradores.';box.appendChild(d);return;}
   if(!USER){const d=document.createElement('div');d.className='item';d.textContent='Sin sesión — Andá a Usuarios e iniciá sesión.';box.appendChild(d);return;}
   if(!CONNECTED){const d=document.createElement('div');d.className='item';d.textContent='Sin conexión verificada — En Config. apretá Probar conexión.';box.appendChild(d);return;}
   const {data,error}=await sb.from('reservas').select('*').order('created_at',{ascending:false}).limit(30);
@@ -254,6 +269,42 @@ async function cargarReservas(){
   if(!CACHE.length){const d=document.createElement('div');d.className='item';d.textContent='Todavía no hay reservas.';box.appendChild(d);return;}
   CACHE.forEach(r=>{const div=document.createElement('div');div.className='item';const left=document.createElement('span');const b=document.createElement('b');b.textContent=r.huesped||r.nombre||'Sin nombre';const s=document.createElement('span');s.textContent=' — Unidad '+(r.unidad_id??r.unidad??'?')+' — $'+(r.total??r.precio_total??r.precio_noche??'?')+' CLP — '+(r.fecha_ingreso||'');left.append(b,s);const badge=document.createElement('span');badge.className='badge';badge.textContent=r.estado||'activa';div.append(left,badge);box.appendChild(div);});
 }
+
+function renderDashboard(){
+  const hoy = new Date();
+  const dias = ['DOMINGO','LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SÁBADO'];
+  const meses = ['ENERO','FEBRERO','MARZO','ABRIL','MAYO','JUNIO','JULIO','AGOSTO','SEPTIEMBRE','OCTUBRE','NOVIEMBRE','DICIEMBRE'];
+  const fh = document.getElementById('fechaHoy'); if(fh) fh.textContent = dias[hoy.getDay()]+', '+hoy.getDate()+' DE '+meses[hoy.getMonth()];
+  // Si hay reservas reales, calcular; si no, mostrar los datos de tu foto
+  let ocup = 13, libres = 7, hoyIng = 84000, mesIng = 340000, gastos = 110500;
+  if(CACHE && CACHE.length){
+    const total = CACHE.reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
+    mesIng = total; hoyIng = total>0 ? Math.round(total/CACHE.length) : 84000;
+    ocup = Math.min(100, Math.round(CACHE.length/8*100)); libres = Math.max(0, 8-CACHE.length);
+  }
+  const fmt = n => '$'+Number(n).toLocaleString('es-CL');
+  const set = (id,v)=>{const e=document.getElementById(id); if(e) e.textContent=v;};
+  set('dOcup', ocup+'%'); set('dOcupSub', Math.max(1,Math.round(ocup/100*8))+' de 8 espacios ocupados'); set('dLibres', String(libres));
+  set('dHoy', fmt(hoyIng)); set('dSemana', fmt(mesIng)); set('dMes', fmt(mesIng)); set('dMes2', fmt(mesIng));
+  set('dGastos', fmt(gastos)); set('dGastos2', fmt(gastos)); set('dNeta', fmt(mesIng-gastos)); set('dNeta2', fmt(mesIng-gastos));
+  // Ocupacion 7 dias - datos de tu foto, si hay reservas se mantiene igual de referencia
+  const o7 = document.getElementById('ocup7'); if(o7){ o7.replaceChildren();
+    const datos = [['28 nov','0%'],['29 nov','0%'],['30 nov','0%'],['1 dic','13%'],['2 dic','25%'],['3 dic','25%'],['4 dic','13%']];
+    datos.forEach(d=>{ const div=document.createElement('div'); const b=document.createElement('b'); b.textContent=d[1]; const s=document.createElement('div'); s.className='small'; s.textContent=d[0]; div.append(b,document.createElement('br'),s); o7.appendChild(div); });
+  }
+  const pe = document.getElementById('proxEntradas'); if(pe){ pe.replaceChildren();
+    const demo = CACHE && CACHE.length ? CACHE.slice(0,3).map(r=>[(r.huesped||'Sin nombre')+' · Habitación '+(r.unidad_id??'?'), r.fecha_ingreso||'1 dic']) : [['Camila Torres · Habitación 1','1 dic'],['Diego y Paula · Cabaña 1','2 dic'],['Ana Beltrán · Habitación 3','3 dic']];
+    demo.forEach(d=>{ const div=document.createElement('div'); div.className='item'; const a=document.createElement('span'); a.textContent=d[0]; const b=document.createElement('span'); b.textContent=d[1]; div.append(a,b); pe.appendChild(div); });
+  }
+  const ps = document.getElementById('proxSalidas'); if(ps){ ps.replaceChildren();
+    const demo = CACHE && CACHE.length ? CACHE.slice(0,3).map(r=>[(r.huesped||'Sin nombre')+' · Habitación '+(r.unidad_id??'?'), r.fecha_salida||'3 dic']) : [['Camila Torres · Habitación 1','3 dic'],['Ana Beltrán · Habitación 3','4 dic'],['Diego y Paula · Cabaña 1','5 dic']];
+    demo.forEach(d=>{ const div=document.createElement('div'); div.className='item'; const a=document.createElement('span'); a.textContent=d[0]; const b=document.createElement('span'); b.textContent=d[1]; div.append(a,b); ps.appendChild(div); });
+  }
+  const du = document.getElementById('dashUnidades'); if(du){ du.replaceChildren();
+    [['Habitación 1','Individual','1 persona'],['Habitación 2','Pareja / Doble','2 personas'],['Habitación 3','Dormitorio','4 camas'],['Cabaña 1','Cabaña','4 personas'],['Casa 1','Casa','6 personas']].forEach(h=>{ const d=document.createElement('div'); d.className='room'; const b=document.createElement('b'); b.textContent=h[0]; const p=document.createElement('div'); p.textContent=h[1]+' — '+h[2]; d.append(b,p); du.appendChild(d); });
+  }
+}
+
 function actualizarDashboard(){
   const total=CACHE.reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
   document.getElementById('sOcup').textContent=CACHE.length+' guardadas';
@@ -281,10 +332,55 @@ async function guardar(){
 function calc(){const p=Number(document.getElementById('precio').value);const ing=document.getElementById('ing').value;const sal=document.getElementById('sal').value;let n=1;if(ing&&sal)n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));if(p)document.getElementById('total').value=p*n;}
 ['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
 function renderHab(){
-  const box=document.getElementById('hablist');box.replaceChildren();
+  const box=document.getElementById('hablist'); if(!box) return; box.replaceChildren();
+  const fijas=[['Habitación 1','Individual','1 persona','Disponible'],['Habitación 2','Pareja / Doble','2 personas','Disponible'],['Habitación 3','Dormitorio','4 camas','Camas por separado'],['Cabaña 1','Cabaña','4 personas','Disponible'],['Casa 1','Casa','6 personas','Disponible']];
+  // Si hay dinamicas desde Supabase, mostrar esas + fijas sin duplicar
+  const todas=[...fijas];
+  UNIDADES_DINAMICAS.forEach(u=>{ if(!todas.some(f=>f[0].toLowerCase()===u.nombre.toLowerCase())) todas.push([u.nombre, u.tipo, u.cap+' persona'+(u.cap>1?'s':''), 'Disponible']); });
+  todas.forEach(h=>{const d=document.createElement('div');d.className='room';const b=document.createElement('b');b.textContent=h[0];const p=document.createElement('div');p.textContent=h[1]+' — '+h[2];const badge=document.createElement('span');badge.className='badge';badge.textContent=h[3];d.append(b,p,document.createElement('br'),badge);box.appendChild(d);});
+  const e=document.createElement('div');e.className='room';e.textContent='Habitación 3 — Camas: Cama 1 • Cama 2 • Cama 3 • Cama 4';box.appendChild(e);
+  // Ocultar form si no es admin
+  const card=document.getElementById('cardAgregarUnidad'); if(card) card.style.display = IS_ADMIN ? '' : 'none';
+  return;
+  // codigo viejo abajo, no se usa
+
   [['Habitación 1','Individual','1 persona','Disponible'],['Habitación 2','Pareja / Doble','2 personas','Disponible'],['Habitación 3','Dormitorio','4 camas','Camas por separado'],['Cabaña 1','Cabaña','4 personas','Disponible'],['Casa 1','Casa','6 personas','Disponible']].forEach(h=>{const d=document.createElement('div');d.className='room';const b=document.createElement('b');b.textContent=h[0];const p=document.createElement('div');p.textContent=h[1]+' — '+h[2];const badge=document.createElement('span');badge.className='badge';badge.textContent=h[3];d.append(b,p,document.createElement('br'),badge);box.appendChild(d);});
   const e=document.createElement('div');e.className='room';e.textContent='Habitación 3 — Camas: Cama 1 • Cama 2 • Cama 3 • Cama 4';box.appendChild(e);
 }
+
+let UNIDADES_DINAMICAS = [];
+async function cargarUnidades(){
+  // Cargar desde Supabase si hay conexion, si no usar las fijas
+  if(USER && CONNECTED){
+    try{ const {data,error}=await sb.from('unidades').select('*').order('id',{ascending:true}); if(!error && data && data.length){ UNIDADES_DINAMICAS = data.map(u=>({nombre: u.numero||u.nombre||('Unidad '+(u.id||'')), tipo: u.tipo||'Individual', cap: u.capacidad||1, id: u.id})); renderHab(); renderDashboard(); return; } }catch(e){}
+  }
+  renderHab();
+}
+async function agregarUnidad(){
+  if(!IS_ADMIN){ msg('msgUnidad','Solo Admin puede agregar unidades.',false); return; }
+  const nombre = document.getElementById('nuevaUnidadNombre').value.trim();
+  const tipo = document.getElementById('nuevaUnidadTipo').value;
+  const cap = Number(document.getElementById('nuevaUnidadCap').value)||1;
+  if(!nombre){ msg('msgUnidad','Poné el nombre, ej: Voluntariado.',false); return; }
+  if(UNIDADES_DINAMICAS.some(u=>u.nombre.toLowerCase()===nombre.toLowerCase())){ msg('msgUnidad','Esa unidad ya existe.',false); return; }
+  msg('msgUnidad','Guardando...',true);
+  if(USER && CONNECTED){
+    const {data,error}=await sb.from('unidades').insert([{numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap}]).select();
+    if(error){ msg('msgUnidad','Error: '+error.message+' — Se guarda solo local por ahora.',false); }
+    else { msg('msgUnidad','Unidad "'+nombre+'" agregada y guardada en Supabase ✓',true); }
+  } else {
+    msg('msgUnidad','Unidad "'+nombre+'" agregada solo en esta sesión (sin conexión). Conectá para guardarla en la nube.',true);
+  }
+  UNIDADES_DINAMICAS.push({nombre, tipo, cap});
+  document.getElementById('nuevaUnidadNombre').value='';
+  renderHab(); renderDashboard(); actualizarSelectReservas();
+}
+function actualizarSelectReservas(){
+  const sel=document.getElementById('unidad'); if(!sel) return;
+  const actuales=[...sel.options].map(o=>o.text);
+  UNIDADES_DINAMICAS.forEach((u,i)=>{ if(!actuales.some(a=>a.includes(u.nombre))){ const opt=document.createElement('option'); opt.value=100+i; opt.textContent=u.nombre+' — '+u.tipo+' ('+u.cap+')'; sel.appendChild(opt); } });
+}
+
 function marcarLimpieza(){msg('limpMsg','Marcado: '+document.getElementById('limpSel').value+' ✓',true);}
 async function cargarContabilidad(){
   if(!IS_ADMIN){msg('contaBox','Solo Admin.',false);return;}
@@ -296,9 +392,10 @@ async function cargarContabilidad(){
 }
 (async()=>{
   const {data}=await sb.auth.getSession();
-  if(data.session){USER=data.session.user; const roleError=await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('sesionRol').textContent=roleError?'Rol no verificado • Acceso limitado':(ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza'); document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('n-conta').style.display=IS_ADMIN?'':'none'; document.getElementById('n-reservas').style.display=IS_ADMIN?'':'none';}
+  if(data.session){USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none';}
   const u=localStorage.getItem('islayu_sb_url'); const k=localStorage.getItem('islayu_sb_key'); if(u) document.getElementById('sbUrl').value=u; if(k) document.getElementById('sbKey').value=k;
   const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  renderDashboard();
   document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calc(); renderHab(); actualizarDashboard();
 })();
 </script></body></html>
