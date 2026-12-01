@@ -232,17 +232,46 @@ function editarUnidad(id){ abrirEditarUnidad(id); }
 function eliminarUnidad(id){ abrirEliminarUnidad(id); }
 function abrirEditarReserva(r){
   if(!IS_ADMIN){ mostrarToast('Solo Admin puede modificar reservas.',false); return; }
-  abrirModal('Editar reserva', campo('HUÉSPED','m_huesped',nombreReserva(r)==='Sin nombre'?'':nombreReserva(r))+campo('PRECIO POR NOCHE CLP','m_precio',r.precio_noche||r.total||0,'number')+campo('TOTAL CLP','m_total',r.total||0,'number')+campoSelect('ESTADO','m_estado_res',['activa','cancelada','finalizada'],r.estado||'activa'), 'Guardar cambios', async ()=>{
+  const unidadActualId = Number(r.unidad_id ?? r.unidad ?? NaN);
+  const unidadActual = UNIDADES_DINAMICAS.find(u=>Number(u.id)===unidadActualId);
+  // Armar el desplegable de habitaciones con las unidades reales de Supabase
+  let opcionesHab = '';
+  if(unidadActual){
+    opcionesHab += '<option value="'+unidadActual.id+'" selected>'+unidadActual.nombre+' — '+unidadActual.tipo+' (actual)</option>';
+  } else if(!isNaN(unidadActualId)){
+    opcionesHab += '<option value="'+unidadActualId+'" selected>Unidad '+unidadActualId+' (actual)</option>';
+  }
+  UNIDADES_DINAMICAS.forEach(u=>{
+    if(Number(u.id)===unidadActualId) return;
+    const ocupada = (u.estado||'Disponible')==='Ocupada';
+    opcionesHab += '<option value="'+u.id+'">'+u.nombre+' — '+u.tipo+' · '+u.estado+(ocupada?' ⚠️ ocupada':'')+'</option>';
+  });
+  if(!UNIDADES_DINAMICAS.length){
+    opcionesHab = '<option value="'+(isNaN(unidadActualId)?'':unidadActualId)+'">Sin unidades en la nube — recargá la página</option>';
+  }
+  const selectHab = '<label>HABITACIÓN</label><select id="m_unidad">'+opcionesHab+'</select><p class="small" style="margin:4px 0 0">Si cambiás de habitación, la anterior queda libre (si no tiene otro huésped) y la nueva queda Ocupada. El precio y el total no cambian solos, los podés corregir abajo.</p>';
+  abrirModal('Editar reserva', campo('HUÉSPED','m_huesped',nombreReserva(r)==='Sin nombre'?'':nombreReserva(r))+selectHab+campo('PRECIO POR NOCHE CLP','m_precio',r.precio_noche||r.total||0,'number')+campo('TOTAL CLP','m_total',r.total||0,'number')+campoSelect('ESTADO','m_estado_res',['activa','cancelada','finalizada'],r.estado||'activa'), 'Guardar cambios', async ()=>{
     const huesped=document.getElementById('m_huesped').value.trim(); const precio=Number(document.getElementById('m_precio').value)||0; const total=Number(document.getElementById('m_total').value)||precio; const estado=document.getElementById('m_estado_res').value;
+    const nuevaUnidadId=Number(document.getElementById('m_unidad').value);
     if(!huesped){ modalError('Poné el huésped.'); return; }
-    const {error}=await sb.from('reservas').update({huesped:huesped, precio_noche:precio, total:total, estado:estado}).eq('id',r.id);
-    if(!error && (estado==='cancelada'||estado==='finalizada')){
-      // Quitar de CACHE local para que liberarUnidadSiLibre calcule bien
-      CACHE=CACHE.map(x=>x.id===r.id?{...x, estado:estado}:x);
-      await liberarUnidadSiLibre(r.unidad_id, estado==='finalizada');
-    }
+    if(!nuevaUnidadId){ modalError('Elegí una habitación.'); return; }
+    const cambioUnidad = !isNaN(unidadActualId) && nuevaUnidadId!==unidadActualId;
+    const {error}=await sb.from('reservas').update({huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId}).eq('id',r.id);
     if(error){ modalError('Error: '+error.message); return; }
-    cerrarModal(); mostrarToast('Reserva modificada ✓'); cargarTodo();
+    // Actualizar CACHE primero para que el cálculo de "queda libre" sea correcto
+    CACHE=CACHE.map(x=>x.id===r.id?{...x, huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId}:x);
+    if(estado==='activa'){
+      if(cambioUnidad){
+        await liberarUnidadSiLibre(unidadActualId, false);
+        try{ await sb.from('unidades').update({estado:'Ocupada'}).eq('id',nuevaUnidadId); }catch(e){}
+        const nu=UNIDADES_DINAMICAS.find(x=>Number(x.id)===nuevaUnidadId); if(nu) nu.estado='Ocupada';
+      }
+    } else {
+      // cancelada o finalizada: liberar la habitación donde quedó la reserva
+      await liberarUnidadSiLibre(nuevaUnidadId, estado==='finalizada');
+      if(cambioUnidad) await liberarUnidadSiLibre(unidadActualId, false);
+    }
+    cerrarModal(); mostrarToast(cambioUnidad?'Reserva movida de habitación ✓':'Reserva modificada ✓'); cargarTodo();
   });
 }
 function abrirEliminarReserva(r){
