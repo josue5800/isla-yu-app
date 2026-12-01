@@ -150,28 +150,27 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 </div></div>
 
 <div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Copiá este SQL, pegalo en Supabase → SQL Editor → Run, y volvé a apretar Probar conexión. Es solo para usuarios logueados, sin acceso anónimo.</p>
-<pre id="sqlRLS">-- ISLA YU - ARREGLAR TABLA USUARIOS (la que mostraste en la foto)
+<pre id="sqlRLS">-- ISLA YU - ARREGLAR TABLA UNIDADES (error: no existe columna capacidad)
 -- Pegar en Supabase -> SQL Editor -> Run
 
--- 1) Agregar columna email que falta (si ya existe, no hace nada)
-alter table public.usuarios add column if not exists email text;
+alter table public.unidades add column if not exists numero text;
+alter table public.unidades add column if not exists nombre text;
+alter table public.unidades add column if not exists tipo text default 'Individual';
+alter table public.unidades add column if not exists capacidad int default 1;
+alter table public.unidades add column if not exists estado text default 'Disponible';
 
--- 2) Poner tu email en la fila del Dueño (id = 1)
-update public.usuarios set email = 'josue.alfaro35@gmail.com', rol = 'admin', puede_modificar = true, activo = true where id = 1;
+-- RLS: Admin necesita poder INSERTAR y ACTUALIZAR unidades, no solo leer
+alter table public.unidades enable row level security;
+drop policy if exists "auth leen unidades" on public.unidades;
+drop policy if exists "auth crean unidades" on public.unidades;
+drop policy if exists "auth actualizan unidades" on public.unidades;
+create policy "auth leen unidades" on public.unidades for select to authenticated using (true);
+create policy "auth crean unidades" on public.unidades for insert to authenticated with check (true);
+create policy "auth actualizan unidades" on public.unidades for update to authenticated using (true) with check (true);
 
--- 3) Dejar Voluntario bien
-update public.usuarios set rol = 'voluntario', puede_modificar = false where id = 2;
-
--- 4) RLS para que la app pueda leer usuarios con sesion iniciada
-alter table public.usuarios enable row level security;
-drop policy if exists "auth leen usuarios" on public.usuarios;
-drop policy if exists "auth crean usuarios" on public.usuarios;
-create policy "auth leen usuarios" on public.usuarios for select to authenticated using (true);
-create policy "auth crean usuarios" on public.usuarios for insert to authenticated with check (true);
-create policy "auth actualizan usuarios" on public.usuarios for update to authenticated using (true) with check (true);
-
--- 5) Verificar
-select id, nombre, email, rol, puede_modificar, activo from public.usuarios order by id;
+-- Verificar columnas
+select column_name from information_schema.columns where table_name='unidades' order by ordinal_position;
+select * from public.unidades order by id;
 </pre>
 <button class="btn-big sec" onclick="copiarSQL()">📋 Copiar SQL RLS seguro</button><div id="rlsMsg"></div></div>
 
@@ -360,10 +359,26 @@ async function agregarUnidad(){
   if(!nombre){ msg('msgUnidad','Poné el nombre, ej: Voluntariado.',false); return; }
   if(UNIDADES_DINAMICAS.some(u=>u.nombre.toLowerCase()===nombre.toLowerCase())){ msg('msgUnidad','Esa unidad ya existe.',false); return; }
   msg('msgUnidad','Guardando...',true);
+  let guardadoDB=false;
   if(USER && CONNECTED){
-    const {data,error}=await sb.from('unidades').insert([{numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap}]).select();
-    if(error){ msg('msgUnidad','Error: '+error.message+' — Se guarda solo local por ahora.',false); }
-    else { msg('msgUnidad','Unidad "'+nombre+'" agregada y guardada en Supabase ✓',true); }
+    // Probar con las columnas que existan: si falta capacidad, probar sin ella
+    const intentos = [
+      {numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap},
+      {numero:nombre, tipo:tipo, capacidad:cap},
+      {numero:nombre, tipo:tipo},
+      {nombre:nombre, tipo:tipo},
+      {numero:nombre}
+    ];
+    let ultimoError=null;
+    for(const intento of intentos){
+      const {data,error}=await sb.from('unidades').insert([intento]).select();
+      if(!error){ guardadoDB=true; break; }
+      ultimoError=error;
+      // Si el error NO es por columna que falta, no seguir probando
+      if(!String(error.message||'').includes('column') && !String(error.message||'').includes('schema cache')) break;
+    }
+    if(guardadoDB){ msg('msgUnidad','Unidad "'+nombre+'" agregada y guardada en Supabase ✓',true); }
+    else { msg('msgUnidad','Error: '+(ultimoError?ultimoError.message:'')+' — Corré el SQL de arreglar unidades que te pasé y volvé a intentar. No se guardó.',false); return; }
   } else {
     msg('msgUnidad','Unidad "'+nombre+'" agregada solo en esta sesión (sin conexión). Conectá para guardarla en la nube.',true);
   }
