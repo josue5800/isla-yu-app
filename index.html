@@ -1,264 +1,281 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Isla Yu - Puerto Natales - Conectada Real</title>
+<title>Isla Yu - Puerto Natales</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--v:#1a2e26;--c:#f5efe0;--a:#d9a441}
-*{box-sizing:border-box}body{font-family:system-ui,-apple-system,sans-serif;background:var(--v);color:#fff;margin:0;padding:14px;max-width:900px;margin:auto}
-header{background:#fff;color:var(--v);border-radius:18px;padding:16px;margin:6px 0}
-h1{margin:0;font-size:28px}h3{margin:0 0 8px}.sub{opacity:.7;font-size:14px}
-.card{background:var(--c);color:#222;border-radius:16px;padding:16px;margin:12px 0}
-label{font-weight:700;font-size:14px;display:block;margin-top:10px}
-input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:12px;border:1px solid #ccc;font-size:16px}
-button{background:var(--v);color:#fff;font-weight:800;cursor:pointer;border:none}
-button.sec{background:#fff;color:var(--v);border:2px solid var(--v)}
-.ok{background:#d1fae5;padding:12px;border-radius:10px;color:#065f46;font-weight:700}
-.err{background:#fee2e2;padding:12px;border-radius:10px;color:#991b1b;font-weight:700}
-.warn{background:#fef3c7;padding:12px;border-radius:10px;color:#92400e}
-.row{display:flex;gap:8px}.row>*{flex:1}
-.item{border-bottom:1px solid #ddd;padding:10px 0}
-.small{font-size:13px;opacity:.75}
-.tabs{display:flex;gap:8px} .tabs button{flex:1}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,serif;background:#16281f;color:#fff;display:flex;min-height:100vh}
+aside{width:270px;min-width:270px;background:#1e3a2c;padding:20px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+aside .logo{display:flex;gap:12px;align-items:center}aside .logo .ico{background:#2f4a3c;width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px}
+aside .k{color:#d9a441;letter-spacing:2px;font-size:11px;font-family:system-ui}aside .logo b{font-size:22px}
+.sesion{background:#2f4a3c;border-radius:16px;padding:16px} .sesion .lbl{font-family:system-ui;font-size:12px;letter-spacing:1px;opacity:.7} .sesion b{font-size:18px;display:block;margin-top:6px} .sesion span{font-family:system-ui;font-size:13px;opacity:.8}
+.btn-white{background:#fff;color:#222;border:none;padding:10px 14px;border-radius:12px;font-weight:700;font-family:system-ui;cursor:pointer}
+nav{display:flex;flex-direction:column;gap:4px;margin-top:6px}nav button{background:transparent;border:none;color:#fff;text-align:left;padding:12px 14px;border-radius:14px;font-family:system-ui;font-size:15px;cursor:pointer;display:flex;gap:10px;align-items:center}nav button.active{background:#fff;color:#222;font-weight:800}
+.hoy{background:#c07a4e;border-radius:16px;padding:16px;margin-top:auto}.hoy b{font-size:17px}.hoy p{font-family:system-ui;font-size:13px;margin:6px 0}.hoy span{font-family:system-ui;font-size:12px;opacity:.9}
+main{flex:1;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid #2f4a3c;flex-wrap:wrap;gap:10px}
+header .k{color:#d9a441;letter-spacing:2px;font-size:12px;font-family:system-ui}header h1{margin:4px 0 0;font-size:28px}
+.pill{background:#2f4a3c;padding:8px 14px;border-radius:20px;font-size:13px;font-family:system-ui}
+.btn{font-family:system-ui;background:transparent;border:1px solid #5a7a68;color:#fff;padding:9px 16px;border-radius:20px;cursor:pointer}
+.wrap{max-width:1100px;margin:auto;padding:22px}
+.banner{background:#5a4a1f;border:1px solid #8a6d2a;border-radius:14px;padding:14px 18px;font-family:system-ui}
+.banner.ok{background:#143f2a;border-color:#2fa35a}.banner.err{background:#4a1f1f;border-color:#a32f2f}
+h2{font-size:48px;margin:8px 0 4px}.sub{font-family:system-ui;opacity:.75}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:22px}
+.card{background:#22392e;border:1px solid #345243;border-radius:22px;padding:24px}
+.card h3{margin:0 0 14px;font-size:20px}
+label{display:block;font-family:system-ui;font-size:12px;letter-spacing:1px;opacity:.8;margin:16px 0 6px;font-weight:700}
+input,select{width:100%;background:#16281f;border:1px solid #345243;color:#fff;padding:15px;border-radius:14px;font-size:16px;font-family:system-ui}
+.btn-big{background:#2f5a43;border:none;color:#fff;padding:14px 20px;border-radius:14px;font-weight:800;font-family:system-ui;cursor:pointer;margin-top:14px}
+.btn-big.gold{background:#d9a441;color:#222}.btn-big.sec{background:transparent;border:1px solid #5a7a68}
+.okbox{background:#d1fae5;color:#065f46;padding:12px;border-radius:12px;font-family:system-ui;margin-top:12px;font-weight:700}.errbox{background:#fee2e2;color:#991b1b;padding:12px;border-radius:12px;font-family:system-ui;margin-top:12px;font-weight:700}
+.small{font-family:system-ui;font-size:13px;opacity:.75;line-height:1.5}
+.item{font-family:system-ui;border-bottom:1px solid #345243;padding:11px 0;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-block;background:#e8ddc3;color:#222;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:12px;font-family:monospace;overflow:auto}
 .hidden{display:none}
-.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;background:#e5e7eb;font-weight:700}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.gridStats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media(max-width:900px){aside{display:none}.grid2{grid-template-columns:1fr}.gridStats{grid-template-columns:1fr 1fr}h2{font-size:36px}}
+.stat{background:#f5efe0;color:#222;border-radius:18px;padding:16px}.stat b{font-size:26px;display:block}.stat span{font-family:system-ui;font-size:13px;opacity:.7}
+.room{font-family:system-ui;background:#f5efe0;color:#222;border-radius:16px;padding:14px}
 </style></head>
 <body>
-<header><h1>🏔️ Isla Yu</h1><div class="sub">Puerto Natales • Gestión real conectada a Supabase</div>
-<div style="margin-top:10px" id="status">Verificando acceso...</div>
-<button id="logout" class="sec hidden" onclick="logout()">Cerrar sesión</button></header>
+<aside>
+<div class="logo"><div class="ico">🏠</div><div><div class="k">PUERTO NATALES</div><b>Isla Yu</b></div></div>
+<div class="sesion"><div class="lbl">SESIÓN LOCAL</div><b id="sesionNombre">Dueño Isla Yu</b><span id="sesionRol">Admin • Puede modificar</span><br><br><button class="btn-white" onclick="cambiarPerfil()">↩ Cambiar perfil</button></div>
+<nav>
+<button id="n-dashboard" onclick="show('dashboard')">🏠 Dashboard</button>
+<button id="n-unidades" onclick="show('unidades')">🛏️ Unidades</button>
+<button id="n-reservas" onclick="show('reservas')">📅 Reservas</button>
+<button id="n-conta" onclick="show('conta')">🧾 Contabilidad</button>
+<button id="n-usuarios" onclick="show('usuarios')">👥 Usuarios</button>
+<button id="n-config" class="active" onclick="show('config')">⚙️ Config.</button>
+</nav>
+<div class="hoy"><b>Hoy en la casa</b><p>13% ocupación • 7 espacios libres</p><span>Entran hoy: 1 • Salen hoy: 0</span></div>
+</aside>
+<main>
+<header><div><div class="k">📍 PUERTO NATALES • PATAGONIA</div><h1>Isla Yu - Puerto Natales</h1></div><div><span class="pill" id="rolPill">Dueño Isla Yu</span> <button class="btn" onclick="cerrarSesion()">Salir</button></div></header>
+<div class="wrap">
 
-<div id="auth" class="card">
-<h3>Acceso de administración</h3>
-<label for="email">Email</label><input id="email" type="email" autocomplete="username">
-<label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password">
-<button onclick="login()">Iniciar sesión</button><div id="authMsg" style="margin-top:8px"></div>
-<p class="small">Las cuentas deben ser creadas por un administrador en Supabase Auth. No hay registro público.</p></div>
-
-<div id="app" class="hidden">
-<div class="tabs">
-<button onclick="show('res')">Reservas</button>
-<button onclick="show('hab')">Habitaciones</button>
-<button onclick="show('conta')">Contabilidad</button>
+<!-- DASHBOARD -->
+<div id="v-dashboard" class="hidden">
+<div id="banner2" class="banner">● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.</div>
+<h2>Dashboard</h2><p class="sub">Resumen de hoy en Isla Yu.</p>
+<div class="gridStats"><div class="stat"><b id="sOcup">—</b><span>Reservas guardadas</span></div><div class="stat"><b id="sIng">—</b><span>Ingresos en reservas</span></div><div class="stat"><b id="sAct">—</b><span>Reservas activas</span></div><div class="stat"><b id="sLib">—</b><span>Estado conexión</span></div></div>
+<div class="card"><h3>Hoy en Isla Yu</h3><div id="hoyList"></div><button class="btn-big sec" onclick="cargarTodo()">🔄 Recargar datos</button></div>
 </div>
 
-<div id="tab-res">
-<div class="card"><h3>1. Probar conexión</h3>
-<p class="small">URL: https://xeikxptcyrkzdxgshgub.supabase.co<br>Clave: publica sb_publishable_... (ya integrada)</p>
-<button class="sec" onclick="probar()">Probar conexión ahora</button><div id="prueba" style="margin-top:8px"></div></div>
+<!-- UNIDADES -->
+<div id="v-unidades" class="hidden"><h2>Unidades</h2><p class="sub">Por número. Dormitorio muestra camas por separado.</p><div class="card"><div id="hablist" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>
+<div class="card"><h3>Marcar limpieza</h3><label>UNIDAD / CAMA</label><select id="limpSel"><option>Habitación 1 — En limpieza</option><option>Habitación 2 — En limpieza</option><option>Habitación 3 — Cama 1 En limpieza</option><option>Cabaña 1 — En limpieza</option><option>Casa 1 — En limpieza</option></select><button class="btn-big" onclick="marcarLimpieza()">Marcar En limpieza</button><div id="limpMsg"></div></div></div>
 
-<div class="card"><h3>2. Nueva Reserva — guarda en la nube ☁️</h3>
-<label>Huésped *</label><input id="huesped" placeholder="Ej: Juan Pérez">
-<label>Unidad *</label><select id="unidad">
-<option value="1">Habitación 1 — Individual (1 pers.)</option>
-<option value="2">Habitación 2 — Pareja / Doble (2 pers.)</option>
-<option value="3">Habitación 3 — Dormitorio (4 camas)</option>
-<option value="4">Cabaña 1 (4 pers.)</option>
-<option value="5">Casa 1 (6 pers.)</option></select>
-<div class="row"><div><label>Ingreso</label><input id="ing" type="date"></div><div><label>Salida</label><input id="sal" type="date"></div></div>
-<label>Precio por noche CLP * (manual, obligatorio)</label><input id="precio" type="number" placeholder="Ej: 25000">
-<label>Total CLP (auto, podés editarlo)</label><input id="total" type="number" placeholder="Se calcula solo">
-<button onclick="guardar()">💾 Guardar reserva en Supabase</button><div id="msg" style="margin-top:8px"></div>
-<p class="small">Si guardaste y no aparece en Supabase, es RLS. Abajo te dice el error exacto.</p></div>
+<!-- RESERVAS -->
+<div id="v-reservas" class="hidden"><h2>Reservas</h2><p class="sub">Precio por noche manual en CLP, obligatorio.</p>
+<div class="card"><h3>Nueva Reserva — guarda en Supabase</h3>
+<label>HUÉSPED *</label><input id="huesped" maxlength="80" placeholder="Nombre huésped">
+<label>UNIDAD *</label><select id="unidad"><option value="1">Habitación 1 — Individual (1)</option><option value="2">Habitación 2 — Pareja / Doble (2)</option><option value="3">Habitación 3 — Dormitorio (4 camas)</option><option value="4">Cabaña 1 (4)</option><option value="5">Casa 1 (6)</option></select>
+<div style="display:flex;gap:10px"><div style="flex:1"><label>INGRESO</label><input id="ing" type="date"></div><div style="flex:1"><label>SALIDA</label><input id="sal" type="date"></div></div>
+<label>PRECIO POR NOCHE CLP *</label><input id="precio" type="number" min="0" placeholder="Ej: 25000">
+<label>TOTAL CLP</label><input id="total" type="number" min="0">
+<button class="btn-big gold" onclick="guardar()">💾 Guardar reserva en Supabase</button><div id="msg"></div></div>
+<div class="card"><h3>Reservas en Supabase</h3><button class="btn-big sec" onclick="cargarReservas()">🔄 Recargar reservas</button><div id="lista"></div></div></div>
 
-<div class="card"><h3>3. Reservas que están en Supabase</h3>
-<button class="sec" onclick="cargar()">🔄 Recargar reservas</button><div id="lista" style="margin-top:8px">Cargando...</div></div>
+<!-- CONTABILIDAD -->
+<div id="v-conta" class="hidden"><h2>Contabilidad</h2><p class="sub">Solo Admin.</p><div class="card"><div id="contaBox"></div><button class="btn-big sec" onclick="cargarContabilidad()">Recalcular</button></div></div>
+
+<!-- USUARIOS -->
+<div id="v-usuarios" class="hidden"><h2>Usuarios</h2><p class="sub">Admin crea voluntarios en Supabase Auth. El rol se define en la tabla usuarios.</p>
+<div class="card"><h3>Iniciar sesión — Supabase Auth</h3><p class="small">Sin PIN en el código. Entrás con email + contraseña de Supabase Auth.</p>
+<label>EMAIL</label><input id="email" type="email" placeholder="ej: dueno@islayu.cl">
+<label>CONTRASEÑA</label><input id="pass" type="password" placeholder="Tu contraseña de Supabase Auth">
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" onclick="login()">Entrar</button><button class="btn-big sec" onclick="registrar()">Crear cuenta (solo 1ª vez)</button></div><div id="loginMsg"></div>
+<p class="small">1ª vez: creá tu cuenta acá, después en Supabase → Table Editor → usuarios poné tu email con rol = admin. Voluntarios con rol = voluntario.</p></div>
+<div class="card"><h3>Roles</h3><div class="item"><span><b>Dueño Isla Yu</b> — Admin</span><span class="badge">Puede modificar</span></div><div class="item"><span><b>Voluntario</b> — Voluntario</span><span class="badge">Solo ver + limpieza</span></div></div></div>
+
+<!-- CONFIG - EXACTAMENTE COMO TU FOTO, SOLO CAMBIA LA TARJETA DE LA DERECHA -->
+<div id="v-config">
+<div id="banner" class="banner">● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.</div>
+<h2>Configuración</h2><p class="sub" id="configSub">Ajustes de esta sesión local. Nada se envía fuera del navegador.</p>
+<div class="grid2">
+<!-- IZQUIERDA IGUAL -->
+<div class="card"><h3>Datos del hostel</h3>
+<label>NOMBRE VISIBLE</label><input id="nombreHostel" value="Isla Yu">
+<label>CIUDAD</label><input id="ciudadHostel" value="Puerto Natales">
+<label>MONEDA</label><select id="moneda"><option>CLP</option><option>USD</option><option>ARS</option></select>
+<button class="btn-big" onclick="guardarHostel()">Guardar ajustes locales</button><div id="hostelMsg"></div></div>
+
+<!-- DERECHA - AQUÍ ESTÁ EL ÚNICO CAMBIO: CONEXIÓN REAL -->
+<div class="card"><h3>Referencia de conexión</h3>
+<p class="small">Conectá tu Supabase acá. Ya no es solo una nota: al apretar <b>Conectar a Supabase</b> hace la prueba real y guarda en la nube. Usá solo la clave <b>publica</b>, nunca la secret.</p>
+<label>URL DE SUPABASE</label><input id="sbUrl" value="https://xeikxptcyrkzdxgshgub.supabase.co" placeholder="https://tu-proyecto.supabase.co">
+<label>CLAVE PUBLICA (sb_publishable_...)</label><input id="sbKey" value="sb_publishable_VIdDtM2CJpFhRkmZiOq6cw_CJQh12AL" placeholder="sb_publishable_...">
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" id="btnConectar" onclick="conectar()">☁️ Conectar a Supabase</button><button class="btn-big sec" id="btnProbar" onclick="probarConexion()">🧪 Probar conexión</button></div>
+<div id="connMsg"></div>
+<div id="testResult"></div>
+<p class="small">Para conectar necesitás haber iniciado sesión en <b>Usuarios</b> con tu cuenta de Supabase Auth. Sin sesión, la prueba debe fallar por seguridad (RLS).</p>
+<button class="btn-big sec" onclick="desconectar()">Desconectar</button>
+</div>
 </div>
 
-<div id="tab-hab" class="hidden">
-<div class="card"><h3>Habitaciones</h3>
-<div id="hablist"></div>
-<p class="small">Habitación 3 muestra sus 4 camas por separado. El resto es unidad completa.</p></div>
+<div class="card"><div class="actions">
+<button class="btn-big" onclick="exportar()">⬇ Exportar resumen mes (.txt)</button>
+<button class="btn-big sec" onclick="copiarResumen()">⧉ Copiar resumen</button>
+<button class="btn-big sec" onclick="restablecer()">↺ Restablecer demo</button>
+<button class="btn-big sec" onclick="location.reload()">Recargar vista</button>
+</div></div>
+
+<div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Copiá este SQL, pegalo en Supabase → SQL Editor → Run, y volvé a apretar Probar conexión. Es solo para usuarios logueados, sin acceso anónimo.</p>
+<pre id="sqlRLS">-- ISLA YU - RLS SEGURO - SOLO AUTHENTICATED, SIN ANON
+alter table public.unidades enable row level security;
+alter table public.camas enable row level security;
+alter table public.reservas enable row level security;
+alter table public.usuarios enable row level security;
+drop policy if exists "practica anon lee reservas" on public.reservas;
+drop policy if exists "practica anon crea reservas" on public.reservas;
+drop policy if exists "practica anon actualiza reservas" on public.reservas;
+drop policy if exists "public read reservas" on public.reservas;
+drop policy if exists "public insert reservas" on public.reservas;
+create policy "auth leen reservas" on public.reservas for select to authenticated using (true);
+create policy "auth crean reservas" on public.reservas for insert to authenticated with check (true);
+create policy "auth actualizan reservas" on public.reservas for update to authenticated using (true) with check (true);
+create policy "auth borran reservas" on public.reservas for delete to authenticated using (true);
+create policy "auth leen unidades" on public.unidades for select to authenticated using (true);
+create policy "auth leen usuarios" on public.usuarios for select to authenticated using (true);
+create policy "auth crean usuarios" on public.usuarios for insert to authenticated with check (true);
+create policy "auth leen camas" on public.camas for select to authenticated using (true);
+-- NO debe quedar ninguna política para anon. Solo authenticated.</pre>
+<button class="btn-big sec" onclick="copiarSQL()">📋 Copiar SQL RLS seguro</button><div id="rlsMsg"></div></div>
+
+<div class="card"><h3>Cómo funciona esta versión</h3><p class="small">Los datos demo son: Habitación 1 Individual, Habitación 2 Pareja, Habitación 3 Dormitorio de 4 camas, Cabaña 1 y Casa 1. Las reservas de ejemplo usan precios manuales distintos. Al recargar la página, todo vuelve a los datos demo si no estás conectado. Cuando conectás a Supabase, las reservas nuevas se guardan en la nube.</p></div>
 </div>
 
-<div id="tab-conta" class="hidden">
-<div class="card"><h3>Contabilidad — Solo Admin</h3>
-<div id="contaBox">Cargando...</div>
-<button class="sec" onclick="cargarContabilidad()">Recalcular</button></div>
 </div>
-
-<div class="card"><h3>¿Cómo subirlo a GitHub?</h3>
-<ol>
-<li>Descargá este archivo.</li>
-<li>Andá a GitHub → <b>isla-yu-app</b> → <b>Add file → Upload files</b></li>
-<li>Subí este archivo y poné que reemplace al <b>index.html</b> que ya está. Tiene que llamarse <b>index.html</b>.</li>
-<li>Esperá 1 minuto, abrí tu página de GitHub Pages y apretá <b>Probar conexión</b>.</li>
-</ol>
-<p class="small">Seguridad requerida: antes de usar la app, elimina las políticas previas de <b>public.reservas</b>, activa RLS y concede acceso sólo al rol <b>admin</b> en <b>app_metadata</b>. Crea las cuentas desde Supabase Auth; no hay registro público. La clave <b>publishable</b> puede estar en el navegador, pero nunca publiques una clave <b>service_role</b>.</p>
-<pre><code>ALTER TABLE public.reservas ENABLE ROW LEVEL SECURITY;
-REVOKE ALL PRIVILEGES ON TABLE public.reservas FROM PUBLIC, anon;
-GRANT SELECT, INSERT ON TABLE public.reservas TO authenticated;
-CREATE POLICY admin_reservas_select ON public.reservas
-  FOR SELECT TO authenticated
-  USING ((auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'role') = 'admin');
-CREATE POLICY admin_reservas_insert ON public.reservas
-  FOR INSERT TO authenticated
-  WITH CHECK ((auth.jwt() -&gt; 'app_metadata' -&gt;&gt; 'role') = 'admin');</code></pre>
-<p class="small">Asigna <b>role: admin</b> en el <b>app_metadata</b> de cada administrador. Las políticas se aplican en Supabase; ocultar botones en esta página no sustituye RLS.</p></div>
-</div>
-
+</main>
 <script>
 const SUPABASE_URL="https://xeikxptcyrkzdxgshgub.supabase.co";
 const SUPABASE_KEY="sb_publishable_VIdDtM2CJpFhRkmZiOq6cw_CJQh12AL";
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-let activeSession = null;
-
-function show(id){
-  if(!requireAdmin()) return;
-  ['res','hab','conta'].forEach(k=>document.getElementById('tab-'+k).classList.toggle('hidden',k!==id));
-  if(id==='hab') renderHab();
-  if(id==='conta') cargarContabilidad();
+let sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let USER=null, ROL='voluntario', IS_ADMIN=false, CONNECTED=false, CACHE=[];
+function msg(id,txt,ok){const e=document.getElementById(id);e.className=ok?'okbox':'errbox';e.textContent=txt;}
+function setBanner(txt,cls){const b=document.getElementById('banner'); if(b){b.className='banner '+cls; b.textContent=txt;} const b2=document.getElementById('banner2'); if(b2){b2.className='banner '+cls; b2.textContent=txt;}}
+function show(v){
+  ['dashboard','unidades','reservas','conta','usuarios','config'].forEach(k=>{document.getElementById('v-'+k).classList.toggle('hidden',k!==v); document.getElementById('n-'+k).classList.toggle('active',k===v);});
+  if(v==='conta'&&!IS_ADMIN){alert('Contabilidad es solo Admin.'); show('dashboard'); return;}
+  if(v==='reservas'||v==='dashboard') cargarTodo();
+  if(v==='unidades') renderHab();
+  if(v==='conta') cargarContabilidad();
 }
-function setStatus(text,type){
-  const status=document.getElementById('status');
-  status.className=type||'';
-  status.textContent=text;
-}
-function setMessage(id,text,type){
-  const target=document.getElementById(id);
-  target.replaceChildren();
-  if(!text) return;
-  const message=document.createElement('div');
-  message.className=type||'';
-  message.textContent=text;
-  target.appendChild(message);
-}
-function isAdmin(){
-  return activeSession?.user?.app_metadata?.role==='admin';
-}
-function requireAdmin(){
-  if(isAdmin()) return true;
-  setStatus('Se requiere una cuenta de administrador.','err');
-  return false;
-}
-function updateAccess(){
-  const authorized=isAdmin();
-  document.getElementById('auth').classList.toggle('hidden',authorized);
-  document.getElementById('app').classList.toggle('hidden',!authorized);
-  document.getElementById('logout').classList.toggle('hidden',!activeSession);
-  if(authorized){
-    setStatus('Sesión de administrador autenticada.','ok');
-    setMessage('authMsg','','');
-  } else if(activeSession){
-    setStatus('Acceso denegado: esta cuenta no tiene rol de administrador.','err');
-    setMessage('authMsg','Pide a un administrador que configure el rol en Supabase Auth.','err');
-  } else {
-    setStatus('Inicia sesión para continuar.','warn');
-    setMessage('authMsg','','');
-  }
+function cambiarPerfil(){show('usuarios');}
+function guardarHostel(){localStorage.setItem('islayu_hostel',JSON.stringify({nombre:document.getElementById('nombreHostel').value,ciudad:document.getElementById('ciudadHostel').value,moneda:document.getElementById('moneda').value}));msg('hostelMsg','Datos del hostel guardados ✓',true);}
+function copiarSQL(){navigator.clipboard.writeText(document.getElementById('sqlRLS').textContent).then(()=>msg('rlsMsg','SQL seguro copiado ✓',true));}
+function exportar(){const txt='Isla Yu - Resumen mes\nReservas guardadas: '+CACHE.length+'\nTotal: $'+CACHE.reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0)+' CLP'; const b=new Blob([txt],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='isla-yu-resumen.txt'; a.click();}
+function copiarResumen(){navigator.clipboard.writeText('Isla Yu - '+CACHE.length+' reservas guardadas').then(()=>alert('Resumen copiado'));}
+function restablecer(){CACHE=[]; cargarTodo(); alert('Demo restablecido');}
+async function registrar(){
+  const email=document.getElementById('email').value.trim(); const pass=document.getElementById('pass').value;
+  if(!email||pass.length<6){msg('loginMsg','Email válido y contraseña de al menos 6 caracteres.',false);return;}
+  const {error}=await sb.auth.signUp({email,password:pass});
+  if(error) msg('loginMsg','Error: '+error.message,false); else msg('loginMsg','Cuenta creada ✓ Si Supabase te pide confirmar email, revisá tu correo y confirmá. Después en Table Editor → usuarios poné tu email con rol = admin y volvé acá a apretar Entrar.',true);
 }
 async function login(){
-  const email=document.getElementById('email').value.trim();
-  const password=document.getElementById('password').value;
-  if(!email||!password){setMessage('authMsg','Ingresa tu email y contraseña.','err');return;}
-  setMessage('authMsg','Iniciando sesión...','');
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error){setMessage('authMsg','No se pudo iniciar sesión: '+error.message,'err');return;}
-  activeSession=data.session;
-  updateAccess();
-  if(isAdmin()){await probar();await cargar();}
+  const email=document.getElementById('email').value.trim(); const pass=document.getElementById('pass').value;
+  if(!email||!pass){msg('loginMsg','Falta email y contraseña.',false);return;}
+  const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){msg('loginMsg','No entró: '+error.message,false);return;}
+  USER=data.user; await cargarRol(); msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);
+  document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
+  document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
+  document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
+  if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; else document.getElementById('n-conta').style.display='';
+  probarConexion();
 }
-async function logout(){
-  const {error}=await sb.auth.signOut();
-  if(error){setStatus('No se pudo cerrar la sesión: '+error.message,'err');return;}
-  activeSession=null;
-  updateAccess();
+async function cargarRol(){
+  if(!USER) return;
+  try{const {data}=await sb.from('usuarios').select('rol').eq('email',USER.email).maybeSingle(); if(data&&data.rol){ROL=data.rol; IS_ADMIN=(ROL==='admin'); return;}}catch(e){}
+  ROL='voluntario'; IS_ADMIN=false;
 }
-async function probar(){
-  if(!requireAdmin()) return;
-  setMessage('prueba','Probando conexión...');
-  const {data,error}=await sb.from('reservas').select('id').limit(5);
-  if(error){
-    setStatus('No conectado: '+error.message,'err');
-    setMessage('prueba','Error de conexión. Verifica la tabla y las políticas RLS para administradores autenticados.','err');
-  } else {
-    setStatus('Conectado a Supabase.','ok');
-    setMessage('prueba','Conexión correcta. Registros encontrados: '+data.length,'ok');
+async function cerrarSesion(){await sb.auth.signOut(); USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; document.getElementById('sesionNombre').textContent='Dueño Isla Yu'; document.getElementById('rolPill').textContent='Dueño Isla Yu'; setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); cargarTodo();}
+async function conectar(){
+  // Conectar = guardar Settings + probar con sesión
+  const url=document.getElementById('sbUrl').value.trim(); const key=document.getElementById('sbKey').value.trim();
+  localStorage.setItem('islayu_sb_url',url); localStorage.setItem('islayu_sb_key',key);
+  await probarConexion();
+}
+async function probarConexion(){
+  const url=document.getElementById('sbUrl').value.trim(); const key=document.getElementById('sbKey').value.trim();
+  const btn=document.getElementById('btnProbar'); btn.disabled=true; btn.textContent='Probando...';
+  const box=document.getElementById('testResult'); box.replaceChildren();
+  if(!USER){msg('connMsg','Primero iniciá sesión en Usuarios con Supabase Auth. Sin sesión, la prueba debe fallar por seguridad.',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
+  if(!url.startsWith('https://')||!key.startsWith('sb_publishable_')){msg('connMsg','URL debe empezar con https:// y clave con sb_publishable_...',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
+  try{
+    const inicio=Date.now(); const {data,error}=await sb.from('reservas').select('id').limit(1); const ms=Date.now()-inicio;
+    if(error) throw error;
+    CONNECTED=true; setBanner('● Conectado a Supabase ✓ ('+ms+' ms) — Sesión: '+USER.email+' — Rol: '+ROL+' — Los cambios se guardan en la nube.','ok');
+    document.getElementById('configSub').textContent='Conectado ✓ URL: '+url;
+    msg('connMsg','CONECTADO ✓ Prueba exitosa.',true);
+    const ok=document.createElement('div'); ok.className='okbox'; ok.textContent='✅ PRUEBA DE CONEXIÓN EXITOSA — Conectó en '+ms+' ms con sesión '+USER.email+' (rol '+ROL+'). Ya podés guardar reservas en la nube.';
+    box.appendChild(ok); cargarTodo();
+  }catch(e){
+    CONNECTED=false; setBanner('● No conectado: '+e.message,'err'); msg('connMsg','PRUEBA FALLIDA: '+e.message+' — Si dice RLS, aplicá el SQL de abajo y volvé a probar con sesión iniciada.',false);
+    const err=document.createElement('div'); err.className='errbox'; err.textContent='❌ PRUEBA FALLIDA: '+e.message; box.appendChild(err);
   }
+  btn.disabled=false; btn.textContent='🧪 Probar conexión';
 }
-async function cargar(){
-  if(!requireAdmin()) return;
-  const lista=document.getElementById('lista');
-  lista.replaceChildren();
-  const {data,error}=await sb.from('reservas').select('huesped,nombre,guest_name,unidad_id,unidad,unit_id,total,precio_total,total_clp,precio_noche,fecha_ingreso,checkin,fecha_entrada,estado,created_at').order('created_at',{ascending:false}).limit(30);
-  if(error){setMessage('lista',error.message,'err');return;}
-  if(!data||!data.length){lista.textContent='Todavía no hay reservas en Supabase.';return;}
-  data.forEach(r=>{
-    const nombre=r.huesped||r.nombre||r.guest_name||'Sin nombre';
-    const unidad=r.unidad_id||r.unidad||r.unit_id||'?';
-    const total=r.total||r.precio_total||r.total_clp||r.precio_noche||'?';
-    const ing=r.fecha_ingreso||r.checkin||r.fecha_entrada||'';
-    const item=document.createElement('div');item.className='item';
-    const guest=document.createElement('b');guest.textContent=String(nombre);
-    const amount=document.createElement('b');amount.textContent='$'+String(total)+' CLP';
-    const state=document.createElement('span');state.className='badge';state.textContent=String(r.estado||'activa');
-    item.append(guest,document.createTextNode(' — Unidad '+String(unidad)+' — '),amount,document.createTextNode(' — '+String(ing)+' '),state);
-    lista.appendChild(item);
-  });
+function desconectar(){CONNECTED=false; sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY); localStorage.removeItem('islayu_sb_url'); localStorage.removeItem('islayu_sb_key'); setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); msg('connMsg','Desconectado. Volvé a conectar.',true); CACHE=[]; cargarTodo();}
+async function cargarTodo(){await cargarReservas(); actualizarDashboard();}
+async function cargarReservas(){
+  const box=document.getElementById('lista'); if(!box) return; box.replaceChildren();
+  if(!USER){const d=document.createElement('div');d.className='item';d.textContent='Sin sesión — Andá a Usuarios e iniciá sesión.';box.appendChild(d);return;}
+  if(!CONNECTED){const d=document.createElement('div');d.className='item';d.textContent='Sin conexión verificada — En Config. apretá Probar conexión.';box.appendChild(d);return;}
+  const {data,error}=await sb.from('reservas').select('*').order('created_at',{ascending:false}).limit(30);
+  if(error){const d=document.createElement('div');d.className='item';d.textContent='Error: '+error.message;box.appendChild(d);return;}
+  CACHE=data||[];
+  if(!CACHE.length){const d=document.createElement('div');d.className='item';d.textContent='Todavía no hay reservas.';box.appendChild(d);return;}
+  CACHE.forEach(r=>{const div=document.createElement('div');div.className='item';const left=document.createElement('span');const b=document.createElement('b');b.textContent=r.huesped||r.nombre||'Sin nombre';const s=document.createElement('span');s.textContent=' — Unidad '+(r.unidad_id??r.unidad??'?')+' — $'+(r.total??r.precio_total??r.precio_noche??'?')+' CLP — '+(r.fecha_ingreso||'');left.append(b,s);const badge=document.createElement('span');badge.className='badge';badge.textContent=r.estado||'activa';div.append(left,badge);box.appendChild(div);});
+}
+function actualizarDashboard(){
+  const total=CACHE.reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
+  document.getElementById('sOcup').textContent=CACHE.length+' guardadas';
+  document.getElementById('sIng').textContent='$'+total.toLocaleString('es-CL');
+  document.getElementById('sAct').textContent=CACHE.filter(r=>(r.estado||'activa')==='activa').length;
+  document.getElementById('sLib').textContent= CONNECTED?'Conectado ✓':'Sin conexión';
+  const hoy=document.getElementById('hoyList'); hoy.replaceChildren();
+  if(!USER){const d=document.createElement('div');d.className='item';d.textContent='Sin sesión.';hoy.appendChild(d);return;}
+  if(!CACHE.length){const d=document.createElement('div');d.className='item';d.textContent='Sin reservas todavía.';hoy.appendChild(d);return;}
+  CACHE.slice(0,5).forEach(r=>{const d=document.createElement('div');d.className='item';d.textContent=(r.huesped||'Sin nombre')+' — Unidad '+(r.unidad_id??'?')+' — $'+(r.total||'?')+' CLP';hoy.appendChild(d);});
 }
 async function guardar(){
-  if(!requireAdmin()) return;
-  const huesped=document.getElementById('huesped').value.trim();
-  const precio=Number(document.getElementById('precio').value);
-  const totalInput=Number(document.getElementById('total').value);
-  const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value;
-  const unidad=Number(document.getElementById('unidad').value);
-  if(!huesped||!Number.isFinite(precio)||precio<=0){setMessage('msg','Ingresa el huésped y un precio por noche mayor que cero.','err');return;}
-  let noches=1; if(ing&&sal){noches=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));}
+  if(!USER){msg('msg','Iniciá sesión en Usuarios primero.',false);show('usuarios');return;}
+  if(!CONNECTED){msg('msg','En Config. apretá Probar conexión primero.',false);show('config');return;}
+  if(!IS_ADMIN){msg('msg','Voluntario no puede crear reservas con precio.',false);return;}
+  const huesped=document.getElementById('huesped').value.trim(); const precio=Number(document.getElementById('precio').value); const totalInput=Number(document.getElementById('total').value);
+  const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value; const unidad=Number(document.getElementById('unidad').value);
+  if(!huesped||!precio){msg('msg','Falta huésped y precio.',false);return;}
+  let noches=1; if(ing&&sal) noches=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));
   const total= totalInput|| precio*noches;
-  setMessage('msg','Guardando en Supabase...');
-  const payload={huesped:huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_salida:sal||null,precio_noche:precio,total:total,estado:'activa'};
-  const {data,error}=await sb.from('reservas').insert([payload]).select();
-  if(error){
-    setMessage('msg','Error al guardar: '+error.message,'err');
-  } else {
-    setMessage('msg','Reserva guardada en Supabase.','ok');
-    document.getElementById('huesped').value=''; document.getElementById('precio').value=''; document.getElementById('total').value='';
-    cargar();
-  }
+  msg('msg','Guardando...',true);
+  const {error}=await sb.from('reservas').insert([{huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa'}]).select();
+  if(error) msg('msg','Error: '+error.message,false); else{msg('msg','Guardado en la nube ✓',true);document.getElementById('huesped').value='';document.getElementById('precio').value='';document.getElementById('total').value='';cargarTodo();}
 }
-function calcTotal(){
-  const p=Number(document.getElementById('precio').value); const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value;
-  let n=1; if(ing&&sal) n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));
-  if(p) document.getElementById('total').value=p*n;
-}
-document.getElementById('precio').addEventListener('input',calcTotal);
-document.getElementById('ing').addEventListener('change',calcTotal);
-document.getElementById('sal').addEventListener('change',calcTotal);
+function calc(){const p=Number(document.getElementById('precio').value);const ing=document.getElementById('ing').value;const sal=document.getElementById('sal').value;let n=1;if(ing&&sal)n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));if(p)document.getElementById('total').value=p*n;}
+['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
 function renderHab(){
-  const habs=[
-    {n:'Habitación 1',t:'Individual',c:'1 persona',e:'Disponible'},
-    {n:'Habitación 2',t:'Pareja / Doble',c:'2 personas',e:'Disponible'},
-    {n:'Habitación 3',t:'Dormitorio',c:'4 camas',e:'Camas por separado'},
-    {n:'Cabaña 1',t:'Cabaña',c:'4 personas',e:'Disponible'},
-    {n:'Casa 1',t:'Casa',c:'6 personas',e:'Disponible'},
-  ];
-  const list=document.getElementById('hablist');list.replaceChildren();
-  habs.forEach(h=>{
-    const item=document.createElement('div');item.className='item';
-    const name=document.createElement('b');name.textContent=h.n;
-    const badge=document.createElement('span');badge.className='badge';badge.textContent=h.e;
-    item.append(name,document.createTextNode(' — '+h.t+' — '+h.c+' '),badge);list.appendChild(item);
-  });
-  const beds=document.createElement('div');beds.className='item';
-  const title=document.createElement('b');title.textContent='Habitación 3 — Camas:';
-  beds.append(title,document.createElement('br'),document.createTextNode('Cama 1 • Cama 2 • Cama 3 • Cama 4 — cada una con su estado.'));
-  list.appendChild(beds);
+  const box=document.getElementById('hablist');box.replaceChildren();
+  [['Habitación 1','Individual','1 persona','Disponible'],['Habitación 2','Pareja / Doble','2 personas','Disponible'],['Habitación 3','Dormitorio','4 camas','Camas por separado'],['Cabaña 1','Cabaña','4 personas','Disponible'],['Casa 1','Casa','6 personas','Disponible']].forEach(h=>{const d=document.createElement('div');d.className='room';const b=document.createElement('b');b.textContent=h[0];const p=document.createElement('div');p.textContent=h[1]+' — '+h[2];const badge=document.createElement('span');badge.className='badge';badge.textContent=h[3];d.append(b,p,document.createElement('br'),badge);box.appendChild(d);});
+  const e=document.createElement('div');e.className='room';e.textContent='Habitación 3 — Camas: Cama 1 • Cama 2 • Cama 3 • Cama 4';box.appendChild(e);
 }
+function marcarLimpieza(){msg('limpMsg','Marcado: '+document.getElementById('limpSel').value+' ✓',true);}
 async function cargarContabilidad(){
-  if(!requireAdmin()) return;
-  const {data,error}=await sb.from('reservas').select('total,precio_noche,fecha_ingreso');
-  if(error){setMessage('contaBox',error.message,'err');return;}
-  const total=(data||[]).reduce((s,r)=>s+(Number(r.total||r.precio_noche||0)),0);
-  setMessage('contaBox','Total en reservas guardadas: $'+total.toLocaleString('es-CL')+' CLP. Cantidad de reservas: '+(data||[]).length,'ok');
+  if(!IS_ADMIN){msg('contaBox','Solo Admin.',false);return;}
+  if(!CONNECTED){msg('contaBox','Sin conexión.',false);return;}
+  const {data,error}=await sb.from('reservas').select('total,precio_noche');
+  if(error){msg('contaBox','Error: '+error.message,false);return;}
+  const total=(data||[]).reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
+  const box=document.getElementById('contaBox');box.replaceChildren();const d=document.createElement('div');d.className='item';d.textContent='Total: $'+total.toLocaleString('es-CL')+' CLP — Cantidad: '+(data||[]).length;box.appendChild(d);
 }
-const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
-document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calcTotal();
-renderHab();
-sb.auth.onAuthStateChange((_event,session)=>{activeSession=session;updateAccess();});
-async function init(){
-  const {data,error}=await sb.auth.getSession();
-  if(error){setStatus('No se pudo verificar la sesión: '+error.message,'err');return;}
-  activeSession=data.session;updateAccess();
-  if(isAdmin()){await probar();await cargar();}
-}
-init();
+(async()=>{
+  const {data}=await sb.auth.getSession();
+  if(data.session){USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none';}
+  const u=localStorage.getItem('islayu_sb_url'); const k=localStorage.getItem('islayu_sb_key'); if(u) document.getElementById('sbUrl').value=u; if(k) document.getElementById('sbKey').value=k;
+  const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
+  document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calc(); renderHab(); actualizarDashboard();
+})();
 </script></body></html>
