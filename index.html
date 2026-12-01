@@ -236,6 +236,11 @@ function abrirEditarReserva(r){
     const huesped=document.getElementById('m_huesped').value.trim(); const precio=Number(document.getElementById('m_precio').value)||0; const total=Number(document.getElementById('m_total').value)||precio; const estado=document.getElementById('m_estado_res').value;
     if(!huesped){ modalError('Poné el huésped.'); return; }
     const {error}=await sb.from('reservas').update({huesped:huesped, precio_noche:precio, total:total, estado:estado}).eq('id',r.id);
+    if(!error && (estado==='cancelada'||estado==='finalizada')){
+      // Quitar de CACHE local para que liberarUnidadSiLibre calcule bien
+      CACHE=CACHE.map(x=>x.id===r.id?{...x, estado:estado}:x);
+      await liberarUnidadSiLibre(r.unidad_id, estado==='finalizada');
+    }
     if(error){ modalError('Error: '+error.message); return; }
     cerrarModal(); mostrarToast('Reserva modificada ✓'); cargarTodo();
   });
@@ -244,6 +249,7 @@ function abrirEliminarReserva(r){
   if(!IS_ADMIN){ mostrarToast('Solo Admin puede eliminar.',false); return; }
   abrirModal('Eliminar reserva', '<p class="small" style="font-size:15px">¿Eliminar la reserva de <b>'+(r.huesped||'Sin nombre')+'</b>?<br>No se puede deshacer.</p>', 'Sí, eliminar', async ()=>{
     const {error}=await sb.from('reservas').delete().eq('id',r.id);
+      if(!error){ CACHE=CACHE.filter(x=>x.id!==r.id); await liberarUnidadSiLibre(r.unidad_id, false); }
     if(error){ modalError('Error: '+error.message); return; }
     cerrarModal(); mostrarToast('Reserva eliminada'); cargarTodo();
   });
@@ -390,6 +396,45 @@ async function probarConexion(){
 }
 function desconectar(){ CONNECTED=false; setBanner('● Conectá con tu cuenta para ver los datos de Isla Yu en la nube.',''); msg('connMsg','Desconectado.',true); CACHE=[]; UNIDADES_DINAMICAS=[]; cargarTodo(); renderDashboard(); }
 // --- Unidades ---
+
+// --- SINCRONIZAR OCUPACION: si hay cliente activo, la unidad es Ocupada aunque en la tabla diga Disponible ---
+function fechaHoyISO(){ return new Date().toISOString().slice(0,10); }
+function estadoEfectivo(u){
+  const hoy=fechaHoyISO();
+  const activas=CACHE.filter(r=>Number(r.unidad_id)===Number(u.id) && (r.estado||'activa')==='activa');
+  if(!activas.length) return u.estado||'Disponible';
+  // Si alguna reserva cubre hoy -> Ocupada
+  const hoyOcupado=activas.some(r=>{
+    const ent=r.fecha_entrada||r.fecha_ingreso||''; const sal=r.fecha_salida||'';
+    if(!ent) return true; // sin fecha, se asume ocupada
+    if(ent<=hoy && (!sal || sal>=hoy)) return true;
+    return false;
+  });
+  if(hoyOcupado) return 'Ocupada';
+  // Si solo hay futuras -> Reservada
+  const futura=activas.some(r=>{ const ent=r.fecha_entrada||r.fecha_ingreso||''; return ent && ent>hoy; });
+  if(futura) return 'Reservada';
+  return u.estado||'Disponible';
+}
+async function sincronizarEstadosUnidades(){
+  if(!USER||!CONNECTED||!UNIDADES_DINAMICAS.length) return;
+  for(const u of UNIDADES_DINAMICAS){
+    const eff=estadoEfectivo(u);
+    if(eff!==u.estado && (eff==='Ocupada'||eff==='Reservada')){
+      // Persistir en Supabase para que quede guardado, ignorar errores de RLS
+      try{ await sb.from('unidades').update({estado:eff}).eq('id',u.id); u.estado=eff; }catch(e){}
+    }
+  }
+}
+async function liberarUnidadSiLibre(unidadId, aLimpieza){
+  if(!unidadId) return;
+  const quedan=CACHE.filter(r=>Number(r.unidad_id)===Number(unidadId) && (r.estado||'activa')==='activa');
+  if(quedan.length) return; // todavia tiene otro cliente activo, no liberar
+  const nuevo=aLimpieza?'En limpieza':'Disponible';
+  try{ await sb.from('unidades').update({estado:nuevo}).eq('id',unidadId); }catch(e){}
+  const u=UNIDADES_DINAMICAS.find(x=>Number(x.id)===Number(unidadId)); if(u) u.estado=nuevo;
+}
+
 function descUnidad(u){ if(u.descripcion) return u.descripcion; const d={'Cabaña':'Cabaña con cocina y terraza reparada del viento.','Casa':'Casa completa para grupos y estadías largas.','Dormitorio':'Dormitorio compartido, camas por separado.','Individual':'Habitación individual, ideal para 1 persona.','Pareja / Doble':'Habitación doble para 2 personas.','Voluntariado':'Espacio para voluntariado de Isla Yu.'}; return d[u.tipo]||(u.tipo+' para '+u.cap+' persona'+(u.cap>1?'s':'')+'.'); }
 async function cargarUnidades(){
   if(!USER||!CONNECTED){ UNIDADES_DINAMICAS=[]; renderHab(); renderDashboard(); return; }
@@ -409,7 +454,7 @@ function renderHab(){
   if(!lista.length){ const d=document.createElement('div'); d.className='card'; d.style.gridColumn='1 / -1'; d.textContent='Sin unidades con ese filtro. Agregá una con + Agregar unidad.'; box.appendChild(d); return; }
   const limp=document.getElementById('limpSel'); if(limp){ limp.replaceChildren(); UNIDADES_DINAMICAS.forEach(u=>{ const o=document.createElement('option'); o.textContent=u.nombre+' — En limpieza'; limp.appendChild(o); }); }
   lista.forEach(u=>{
-    const estado=u.estado||'Disponible';
+    const estado=estadoEfectivo(u);
     const d=document.createElement('div'); d.className='card'; d.style.margin='0';
     const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:10px';
     const left=document.createElement('div');
@@ -456,7 +501,7 @@ function actualizarSelectReservas(){
   UNIDADES_DINAMICAS.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).forEach(u=>{ const opt=document.createElement('option'); opt.value=u.id; opt.textContent=u.nombre+' — '+u.tipo+' ('+u.cap+')'; sel.appendChild(opt); });
 }
 // --- Reservas / Dashboard / Contabilidad ---
-async function cargarTodo(){ await cargarReservas(); actualizarDashboard(); await cargarUnidades(); }
+async function cargarTodo(){ await cargarReservas(); await sincronizarEstadosUnidades(); actualizarDashboard(); await cargarUnidades(); }
 async function cargarReservas(){
   const box=document.getElementById('lista'); if(!box) return; box.replaceChildren();
   if(!USER){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin sesión — Andá a Usuarios e iniciá sesión.'; box.appendChild(d); return; }
@@ -491,7 +536,7 @@ function renderDashboard(){
   const o7=document.getElementById('ocup7'); if(o7){ o7.replaceChildren(); for(let i=0;i<7;i++){ const f=new Date(Date.now()+(i-3)*86400000); const div=document.createElement('div'); const b=document.createElement('b'); b.textContent=i===3?ocup+'%':'—'; const s=document.createElement('div'); s.className='small'; s.textContent=f.getDate()+' '+meses[f.getMonth()].slice(0,3).toLowerCase(); div.append(b,document.createElement('br'),s); o7.appendChild(div); } }
   const pe=document.getElementById('proxEntradas'); if(pe){ pe.replaceChildren(); if(!CACHE.length){ const d=document.createElement('div'); d.textContent='Sin reservas en la nube.'; pe.appendChild(d); } else CACHE.slice(0,5).forEach(r=>{ const div=document.createElement('div'); div.className='item'; const a=document.createElement('span'); a.textContent=(r.huesped||'Sin nombre')+' · Habitación '+(r.unidad_id??'?'); const b=document.createElement('span'); b.textContent=((r.fecha_ingreso||r.fecha_entrada)||'—'); div.append(a,b); pe.appendChild(div); }); }
   const ps=document.getElementById('proxSalidas'); if(ps){ ps.replaceChildren(); if(!CACHE.length){ const d=document.createElement('div'); d.textContent='Sin reservas en la nube.'; ps.appendChild(d); } else CACHE.slice(0,5).forEach(r=>{ const div=document.createElement('div'); div.className='item'; const a=document.createElement('span'); a.textContent=(r.huesped||'Sin nombre')+' · Habitación '+(r.unidad_id??'?'); const b=document.createElement('span'); b.textContent=r.fecha_salida||'—'; div.append(a,b); ps.appendChild(div); }); }
-  const du=document.getElementById('dashUnidades'); if(du){ du.replaceChildren(); if(!UNIDADES_DINAMICAS.length){ const d=document.createElement('div'); d.textContent='Sin unidades en la nube.'; du.appendChild(d); } else UNIDADES_DINAMICAS.forEach(u=>{ const d=document.createElement('div'); d.className='room'; const b=document.createElement('b'); b.textContent=u.nombre; const p=document.createElement('div'); p.textContent=u.tipo+' — '+u.cap+' persona'+(u.cap>1?'s':''); d.append(b,p); du.appendChild(d); }); }
+  const du=document.getElementById('dashUnidades'); if(du){ du.replaceChildren(); if(!UNIDADES_DINAMICAS.length){ const d=document.createElement('div'); d.textContent='Sin unidades en la nube.'; du.appendChild(d); } else UNIDADES_DINAMICAS.forEach(u=>{ const d=document.createElement('div'); d.className='room'; const b=document.createElement('b'); b.textContent=u.nombre; const p=document.createElement('div'); p.textContent=u.tipo+' — '+u.cap+' persona'+(u.cap>1?'s':''); const eff=estadoEfectivo(u); const e=document.createElement('div'); e.style.cssText='font-size:12px;font-weight:800;margin-top:6px'; e.textContent=eff==='Ocupada'?'● Ocupada':eff==='Reservada'?'● Reservada':'○ '+eff; if(eff==='Ocupada') e.style.color='#991b1b'; if(eff==='Disponible') e.style.color='#065f46'; const ocupante=CACHE.find(r=>Number(r.unidad_id)===Number(u.id)&&(r.estado||'activa')==='activa'); if(ocupante){ const o=document.createElement('div'); o.style.cssText='font-size:12px;margin-top:2px'; o.textContent='👤 '+(ocupante.huesped||'Cliente'); d.append(b,p,e,o); } else d.append(b,p,e); du.appendChild(d); }); }
   const he=document.getElementById('hoyEntra'); if(he){ if(!CACHE.length) he.textContent='Sin datos — Sin reservas hoy.'; else { const r=CACHE[0]; he.innerHTML='<b>'+(r.huesped||'Sin nombre')+'</b><div class="small">Entra · Unidad '+(r.unidad_id??'?')+'</div>'; } }
   const hr=document.getElementById('hoyResumen'); if(hr) hr.textContent=ocup+'% ocupación • '+libres+' espacios libres';
   const hes=document.getElementById('hoyEntraSale'); if(hes) hes.textContent='Entran hoy: '+activas.length+' • Salen hoy: 0';
@@ -532,7 +577,14 @@ async function guardar(){
       if(!(m.includes('column')||m.includes('does not exist')||m.includes('schema cache'))) break;
     }
   }catch(e){ error=e; }
-  if(error) msg('msg','Error: '+error.message,false); else{ msg('msg','Guardado en la nube ✓',true); document.getElementById('huesped').value=''; document.getElementById('precio').value=''; document.getElementById('total').value=''; const chk=document.getElementById('esVoluntario'); if(chk) chk.checked=false; actualizarPrecioVoluntario(); cargarTodo(); }
+  if(error) msg('msg','Error: '+error.message,false); else{ msg('msg','Guardado en la nube ✓',true);
+    // Ocupar la unidad automaticamente
+    try{
+      const hoy=fechaHoyISO(); const esFutura = ing && ing>hoy;
+      await sb.from('unidades').update({estado: esFutura?'Reservada':'Ocupada'}).eq('id',unidad);
+      const uu=UNIDADES_DINAMICAS.find(x=>Number(x.id)===Number(unidad)); if(uu) uu.estado= esFutura?'Reservada':'Ocupada';
+      mostrarToast('Unidad ocupada automáticamente ✓');
+    }catch(e){} document.getElementById('huesped').value=''; document.getElementById('precio').value=''; document.getElementById('total').value=''; const chk=document.getElementById('esVoluntario'); if(chk) chk.checked=false; actualizarPrecioVoluntario(); cargarTodo(); }
 }
 function calc(){ if(document.getElementById('esVoluntario')?.checked){ document.getElementById('total').value=0; return; } const p=Number(document.getElementById('precio').value); const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value; let n=1; if(ing&&sal) n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000)); if(p) document.getElementById('total').value=p*n; }
 ['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
