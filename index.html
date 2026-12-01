@@ -408,9 +408,26 @@ async function guardar(){
   msg('msg','Guardando...',true);
   let error=null;
   try{
-    const res=await sb.from('reservas').insert([{huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_entrada:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa',tipo_reserva: esVolAuto?'voluntariado':'pagada'}]).select();
-    error=res.error;
-    if(error && String(error.message||'').includes('tipo_reserva')){ const res2=await sb.from('reservas').insert([{huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_entrada:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa'}]).select(); error=res2.error; }
+    // Intentos en orden: completo -> sin tipo_reserva -> sin noches -> minimo
+    // Asi si tu tabla no tiene alguna columna, igual guarda.
+    const base={huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_entrada:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa',noches:noches};
+    const intentos=[
+      {...base, tipo_reserva: esVolAuto?'voluntariado':'pagada'},
+      {...base},
+      {...base, tipo_reserva: esVolAuto?'voluntariado':'pagada', noches:undefined},
+      {huesped,unidad_id:unidad,fecha_ingreso:ing||null,fecha_entrada:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa'},
+      {huesped,unidad_id:unidad,fecha_entrada:ing||null,fecha_salida:sal||null,precio_noche:precio,total,estado:'activa',noches:noches},
+    ];
+    for(const intento of intentos){
+      // quitar undefined
+      Object.keys(intento).forEach(k=>{ if(intento[k]===undefined) delete intento[k]; });
+      const res=await sb.from('reservas').insert([intento]).select();
+      error=res.error;
+      if(!error) break;
+      // si el error es por columna que no existe, probar el siguiente intento
+      const m=String(error.message||'');
+      if(!(m.includes('column')||m.includes('does not exist')||m.includes('schema cache'))) break;
+    }
   }catch(e){ error=e; }
   if(error) msg('msg','Error: '+error.message,false); else{ msg('msg','Guardado en la nube ✓',true); document.getElementById('huesped').value=''; document.getElementById('precio').value=''; document.getElementById('total').value=''; const chk=document.getElementById('esVoluntario'); if(chk) chk.checked=false; actualizarPrecioVoluntario(); cargarTodo(); }
 }
