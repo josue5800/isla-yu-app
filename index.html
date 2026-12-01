@@ -547,10 +547,11 @@ function actualizarSelectReservas(){
   UNIDADES_DINAMICAS.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).forEach(u=>{ const opt=document.createElement('option'); opt.value=u.id; opt.textContent=u.nombre+' — '+u.tipo+' ('+u.cap+')'; sel.appendChild(opt); });
 }
 // --- Reservas / Dashboard / Contabilidad ---
-async function cargarTodo(){ await cargarReservas(); await sincronizarEstadosUnidades(); actualizarDashboard(); await cargarUnidades(); }
+async function cargarTodo(){ await cargarUnidades(); await cargarReservas(); await sincronizarEstadosUnidades(); actualizarDashboard(); await cargarUnidades(); }
 
 function nombreReserva(r){ if(!r) return 'Sin nombre'; return r.huesped||r.cliente||r.nombre||r.nombre_huesped||r.cliente_nombre||r.guest||r.nombre_cliente||r.huesped_nombre||'Sin nombre'; }
-function unidadDeReserva(r){ if(!r) return '?'; return r.unidad_id??r.unidad??r.habitacion??r.unidad_nombre??r.id_unidad??r.unidadId??'?'; }
+function nombreUnidadPorId(id){ if(id==null||id==='') return null; const u=(typeof UNIDADES_DINAMICAS!=='undefined'?UNIDADES_DINAMICAS:[]).find(x=>Number(x.id)===Number(id)); return u?u.nombre:null; }
+function unidadDeReserva(r){ if(!r) return '?'; const id=r.unidad_id??r.id_unidad??r.unidadId; if(id!=null){ const nombre=nombreUnidadPorId(id); if(nombre) return nombre; return id; } return r.unidad??r.habitacion??r.unidad_nombre??'?'; }
 function totalDeReserva(r){ if(!r) return 0; const v=r.total??r.precio_total??r.monto??r.total_pagado??r.precio_noche??0; return Number(v||0); }
 function estadoDeReserva(r){ return r.estado||r.status||'activa'; }
 
@@ -558,6 +559,7 @@ async function cargarReservas(){
   const box=document.getElementById('lista'); if(!box) return; box.replaceChildren();
   if(!USER){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin sesión — Andá a Usuarios e iniciá sesión.'; box.appendChild(d); return; }
   if(!CONNECTED){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin conexión verificada — En Config. apretá Probar conexión.'; box.appendChild(d); return; }
+  if(!UNIDADES_DINAMICAS.length){ try{ const {data:uData}=await sb.from('unidades').select('*').order('id',{ascending:true}); if(uData) UNIDADES_DINAMICAS=uData.map(u=>({id:u.id, nombre:u.numero||u.nombre||('Unidad '+(u.id||'')), tipo:u.tipo||'Individual', cap:Number(u.capacidad||1), estado:u.estado||'Disponible', descripcion:u.descripcion||''})); }catch(e){} }
   const {data,error}=await sb.from('reservas').select('*').order('created_at',{ascending:false}).limit(30);
   if(error){ const d=document.createElement('div'); d.className='item'; d.textContent='Error: '+error.message; box.appendChild(d); return; }
   CACHE=data||[];
@@ -578,7 +580,7 @@ async function cargarReservas(){
 function actualizarDashboard(){
   const total=CACHE.filter(r=>r.tipo_reserva!=='voluntariado').reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
   const elO=document.getElementById('sOcup'); if(elO) elO.textContent=CACHE.length+' guardadas';
-  const hoy=document.getElementById('hoyList'); if(hoy){ hoy.replaceChildren(); if(!USER){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin sesión.'; hoy.appendChild(d); } else if(!CACHE.length){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin reservas todavía.'; hoy.appendChild(d); } else CACHE.slice(0,5).forEach(r=>{ const d=document.createElement('div'); d.className='item'; const esVol=r.tipo_reserva==='voluntariado'||Number(r.total||0)===0; const plata= esVol ? '$0 • NO PAGA' : '$'+Number(r.total??r.precio_noche??0).toLocaleString('es-CL')+' CLP'; const chk= r.fecha_salida ? ' • Sale: '+fmtFecha(r.fecha_salida)+' • '+textoNoches(r) : (nochesDe(r)?' • '+textoNoches(r):''); d.textContent=nombreReserva(r)+' — Unidad '+(r.unidad_id??'?')+' — '+plata+chk; hoy.appendChild(d); }); }
+  const hoy=document.getElementById('hoyList'); if(hoy){ hoy.replaceChildren(); if(!USER){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin sesión.'; hoy.appendChild(d); } else if(!CACHE.length){ const d=document.createElement('div'); d.className='item'; d.textContent='Sin reservas todavía.'; hoy.appendChild(d); } else CACHE.slice(0,5).forEach(r=>{ const d=document.createElement('div'); d.className='item'; const esVol=r.tipo_reserva==='voluntariado'||Number(r.total||0)===0; const plata= esVol ? '$0 • NO PAGA' : '$'+Number(r.total??r.precio_noche??0).toLocaleString('es-CL')+' CLP'; const chk= r.fecha_salida ? ' • Sale: '+fmtFecha(r.fecha_salida)+' • '+textoNoches(r) : (nochesDe(r)?' • '+textoNoches(r):''); d.textContent=nombreReserva(r)+' — Unidad '+unidadDeReserva(r)+' — '+plata+chk; hoy.appendChild(d); }); }
   renderDashboard();
 }
 function renderDashboard(){
