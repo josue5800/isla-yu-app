@@ -100,7 +100,16 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 
 <div id="v-conta" class="hidden"><h2>Contabilidad</h2><p class="sub">Solo Admin. Datos desde la nube.</p><div class="card"><div id="contaBox"></div><button class="btn-big sec" onclick="cargarContabilidad()">Recalcular</button></div></div>
 
-<div id="v-usuarios" class="hidden"><h2>Usuarios</h2><p class="sub">Admin crea voluntarios en Supabase Auth. El rol se define en la tabla usuarios.</p>
+<div id="v-usuarios" class="hidden"><h2>Usuarios</h2><p class="sub">Solo Admin crea y quita usuarios. Voluntario y Trabajador no ven este módulo.</p>
+<div class="card" id="moduloUsuariosAdmin" style="display:none"><h3 style="margin:0">👑 Crear usuario — Solo Admin</h3><p class="small">Creás el usuario y le das el rol. Queda guardado en Supabase y lo ven todos. Después la persona entra con ese email + contraseña.</p>
+<label>EMAIL DEL NUEVO USUARIO *</label><input id="nuevoUsuarioEmail" type="email" placeholder="ej: voluntario1@gmail.com">
+<label>CONTRASEÑA TEMPORAL *</label><input id="nuevoUsuarioPass" type="text" placeholder="Ej: IslaYu2026! — Pasale esta clave a la persona" value="IslaYu2026!">
+<label>ROL</label><select id="nuevoUsuarioRol" onchange="actualizarAyudaRol()"><option value="voluntario">Voluntario — Solo ver + limpieza</option><option value="trabajador">Trabajador — Solo ver + limpieza</option><option value="admin">Admin — Ve todo + Contabilidad</option></select>
+<label style="display:flex;gap:10px;align-items:center;cursor:pointer;background:#2f4a3c;border:1px solid #345243;border-radius:14px;padding:14px;margin-top:14px"><input id="nuevoUsuarioPuedeModificar" type="checkbox" style="width:22px;height:22px;accent-color:#d9a441"> <span style="font-size:15px;letter-spacing:0">Puede modificar reservas y unidades (sin ver Contabilidad si no es Admin)</span></label>
+<div id="ayudaRol" class="small" style="margin-top:8px">Voluntario: solo ve y marca limpieza. No ve plata, no edita.</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" onclick="crearUsuarioAdmin()">+ Crear usuario</button><button class="btn-big sec" onclick="cargarUsuariosAdmin()">🔄 Recargar usuarios</button></div><div id="msgCrearUsuario"></div>
+<h3 style="margin:22px 0 10px">Usuarios de Isla Yu</h3><div id="listaUsuariosAdmin"></div>
+<p class="small">Quitar = lo saca de la lista y no puede entrar más con ese rol. Para borrarlo del todo de Auth, borralo también en Supabase → Authentication → Users.</p></div>
 <div class="card"><h3>Iniciar sesión — Supabase Auth</h3><p class="small">Sin PIN en el código. Entrás con email + contraseña de Supabase Auth.</p>
 <label>EMAIL</label><input id="email" type="email" placeholder="ej: josue.alfaro35@gmail.com">
 <label>CONTRASEÑA</label><input id="pass" type="password" placeholder="Tu contraseña de Supabase Auth">
@@ -185,6 +194,7 @@ function show(v){
   if(v==='reservas'||v==='dashboard'){ cargarTodo(); renderDashboard(); }
   if(v==='unidades'){ cargarUnidades(); }
   if(v==='conta') cargarContabilidad();
+  if(v==='usuarios') cargarUsuariosAdmin();
 }
 // --- POP-UP BONITO (sin prompt del navegador) ---
 let MODAL_ON_SAVE=null;
@@ -260,8 +270,101 @@ async function login(){
   document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
   document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
   if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; else document.getElementById('n-conta').style.display='';
-  probarConexion();
+  probarConexion(); cargarUsuariosAdmin();
 }
+
+// --- MODULO USUARIOS - SOLO ADMIN ---
+function actualizarAyudaRol(){
+  const rol=document.getElementById('nuevoUsuarioRol')?.value; const chk=document.getElementById('nuevoUsuarioPuedeModificar'); const ayuda=document.getElementById('ayudaRol');
+  if(rol==='admin' && chk) chk.checked=true;
+  if(rol==='admin' && ayuda) ayuda.textContent='Admin: ve todo, edita todo, ve Contabilidad.';
+  if(rol==='voluntario' && ayuda) ayuda.textContent='Voluntario: solo ve y marca limpieza. No ve plata, no edita.';
+  if(rol==='trabajador' && ayuda) ayuda.textContent='Trabajador: como voluntario. Si marcás Puede modificar, puede editar reservas/unidades pero SIN ver Contabilidad.';
+}
+async function cargarUsuariosAdmin(){
+  const mod=document.getElementById('moduloUsuariosAdmin'); if(mod) mod.style.display= IS_ADMIN ? '' : 'none';
+  const box=document.getElementById('listaUsuariosAdmin'); if(!box) return; box.replaceChildren();
+  if(!IS_ADMIN) return;
+  if(!USER||!CONNECTED){ const d=document.createElement('div'); d.className='item'; d.textContent='Conectá primero en Config. para ver usuarios.'; box.appendChild(d); return; }
+  const {data,error}=await sb.from('usuarios').select('*').order('rol',{ascending:true}).order('email',{ascending:true});
+  if(error){ const d=document.createElement('div'); d.className='item'; d.textContent='Error: '+error.message; box.appendChild(d); return; }
+  if(!data||!data.length){ const d=document.createElement('div'); d.className='item'; d.textContent='Todavía no hay usuarios en la tabla usuarios.'; box.appendChild(d); return; }
+  data.forEach(u=>{
+    const div=document.createElement('div'); div.className='item';
+    const left=document.createElement('span'); const b=document.createElement('b'); b.textContent=u.email||'Sin email'; const s=document.createElement('span'); s.textContent=' — '+(u.rol||'voluntario')+(u.puede_modificar?' • Puede modificar':' • Solo ver'); left.append(b,s);
+    const right=document.createElement('span'); right.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+    const badge=document.createElement('span'); badge.className='badge'; badge.textContent=u.rol||'voluntario'; right.append(badge);
+    if(String(u.email||'').toLowerCase()!==String(USER?.email||'').toLowerCase()){
+      const be=document.createElement('button'); be.textContent='Editar rol'; be.style.cssText='background:transparent;border:1px solid #5a7a68;color:#fff;padding:6px 10px;border-radius:10px;cursor:pointer'; be.onclick=()=>abrirEditarUsuario(u);
+      const bd=document.createElement('button'); bd.textContent='Quitar'; bd.style.cssText='background:transparent;border:1px solid #5a7a68;color:#c27a7a;padding:6px 10px;border-radius:10px;cursor:pointer'; bd.onclick=()=>abrirQuitarUsuario(u);
+      right.append(be,bd);
+    } else { const yo=document.createElement('span'); yo.className='badge'; yo.textContent='Sos vos'; right.append(yo); }
+    div.append(left,right); box.appendChild(div);
+  });
+}
+async function crearUsuarioAdmin(){
+  if(!IS_ADMIN){ mostrarToast('Solo Admin puede crear usuarios.',false); return; }
+  const email=(document.getElementById('nuevoUsuarioEmail')?.value||'').trim().toLowerCase();
+  const pass=(document.getElementById('nuevoUsuarioPass')?.value||'').trim();
+  const rol=document.getElementById('nuevoUsuarioRol')?.value||'voluntario';
+  const puede=document.getElementById('nuevoUsuarioPuedeModificar')?.checked||false;
+  if(!email||!email.includes('@')){ msg('msgCrearUsuario','Poné un email válido.',false); return; }
+  if(!pass||pass.length<6){ msg('msgCrearUsuario','Contraseña de al menos 6 caracteres.',false); return; }
+  if(!USER||!CONNECTED){ msg('msgCrearUsuario','Conectá primero en Config.',false); return; }
+  msg('msgCrearUsuario','Creando usuario...',true);
+  // 1) Guardar rol en tabla usuarios (esto es lo que controla permisos en la app)
+  const nombreUsuario=email.split('@')[0].replace(/[^a-zA-Z0-9._-]/g,'')||email;
+  const {error}=await sb.from('usuarios').upsert([{email:email, nombre:nombreUsuario, rol:rol, puede_modificar: rol==='admin'?true:puede}], {onConflict:'email'}).select();
+  if(error && String(error.message||'').includes('nombre')){
+    const {error:err2}=await sb.from('usuarios').upsert([{email:email, rol:rol, puede_modificar: rol==='admin'?true:puede}], {onConflict:'email'}).select();
+    if(err2){ msg('msgCrearUsuario','Error: '+err2.message,false); return; }
+  } else if(error){ msg('msgCrearUsuario','Error: '+error.message+' — Corré el SQL de abajo para arreglar usuarios.',false); return; }
+  // 2) Intentar crear la cuenta en Auth sin perder tu sesión de Admin
+  // Guardamos tu sesión, creamos la nueva, y volvemos a tu sesión.
+  let authOk=false, authMsg='';
+  try{
+    const {data:sesionAdmin}=await sb.auth.getSession();
+    const {data:sign, error:signErr}=await sb.auth.signUp({email, password:pass});
+    if(signErr) authMsg=signErr.message; else authOk=true;
+    // Volver a tu sesión de Admin
+    if(sesionAdmin?.session){ await sb.auth.setSession({access_token:sesionAdmin.session.access_token, refresh_token:sesionAdmin.session.refresh_token}); }
+    USER=sesionAdmin?.session?.user||USER;
+    await cargarRol();
+  }catch(e){ authMsg=String(e.message||e); }
+  document.getElementById('nuevoUsuarioEmail').value='';
+  await cargarUsuariosAdmin();
+  if(authOk){
+    msg('msgCrearUsuario','Usuario "'+email+'" creado ✓ Rol: '+rol+' — Pasale: Email '+email+' / Clave '+pass+' — Que entre en Usuarios → Entrar. Si le pide confirmar email, confirmalo en Supabase → Authentication → Users.',true);
+    mostrarToast('Usuario "'+email+'" creado ✓');
+  } else {
+    msg('msgCrearUsuario','Rol guardado ✓ Pero Auth dijo: '+authMsg+' — La persona igual puede crearse sola en Usuarios → Crear cuenta con ese mismo email y clave, y ya va a entrar con rol '+rol+'.',true);
+    mostrarToast('Rol guardado, Auth pendiente — ver mensaje');
+  }
+}
+function abrirEditarUsuario(u){
+  if(!IS_ADMIN) return;
+  abrirModal('Editar rol de '+u.email,
+    campoSelect('ROL','m_rol_usuario',['voluntario','trabajador','admin'], (u.rol||'voluntario').toLowerCase())
+    + '<label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input id="m_puede" type="checkbox" '+(u.puede_modificar?'checked':'')+' style="width:22px;height:22px"> <span style="font-size:15px;letter-spacing:0">Puede modificar</span></label>',
+    'Guardar rol', async ()=>{
+      const rol=document.getElementById('m_rol_usuario').value; const puede=document.getElementById('m_puede').checked;
+      const {error}=await sb.from('usuarios').update({rol:rol, puede_modificar: rol==='admin'?true:puede}).eq('email', u.email);
+      if(error){ modalError('Error: '+error.message); return; }
+      cerrarModal(); mostrarToast('Rol de "'+u.email+'" cambiado a '+rol+' ✓'); cargarUsuariosAdmin();
+    });
+}
+function abrirQuitarUsuario(u){
+  if(!IS_ADMIN) return;
+  if(String(u.email||'').toLowerCase()===String(USER?.email||'').toLowerCase()){ mostrarToast('No podés quitarte a vos mismo.',false); return; }
+  abrirModal('Quitar usuario',
+    '<p class="small" style="font-size:15px">¿Quitar a <b>'+u.email+'</b> (<b>'+(u.rol||'voluntario')+'</b>)?<br>Ya no va a poder entrar con ese rol. Para borrarlo del todo, borralo también en Supabase → Authentication → Users.</p>',
+    'Sí, quitar', async ()=>{
+      const {error}=await sb.from('usuarios').delete().eq('email', u.email);
+      if(error){ modalError('Error: '+error.message); return; }
+      cerrarModal(); mostrarToast('Usuario "'+u.email+'" quitado'); cargarUsuariosAdmin();
+    });
+}
+
 async function cargarRol(){
   if(!USER) return;
   try{ const {data}=await sb.from('usuarios').select('rol,puede_modificar').eq('email',USER.email).maybeSingle(); if(data){ ROL=String(data.rol||'voluntario').toLowerCase(); IS_ADMIN=(ROL==='admin'||data.puede_modificar===true); return; } }catch(e){}
@@ -443,7 +546,7 @@ async function cargarContabilidad(){
 }
 (async()=>{
   const {data}=await sb.auth.getSession();
-  if(data.session){ USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; }
+  if(data.session){ USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; cargarUsuariosAdmin(); }
   const u=localStorage.getItem('islayu_sb_url'); const k=localStorage.getItem('islayu_sb_key'); if(u) document.getElementById('sbUrl').value=u; if(k) document.getElementById('sbKey').value=k;
   const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
   document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calc(); renderHab(); renderDashboard();
