@@ -40,19 +40,19 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <body>
 <aside>
 <div class="logo"><div class="ico">🏠</div><div><div class="k">PUERTO NATALES</div><b>Isla Yu</b></div></div>
-<div class="sesion"><div class="lbl">SESIÓN LOCAL</div><b id="sesionNombre">Dueño Isla Yu</b><span id="sesionRol">Admin • Puede modificar</span><br><br><button class="btn-white" onclick="cambiarPerfil()">↩ Cambiar perfil</button></div>
+<div class="sesion"><div class="lbl">SESIÓN</div><b id="sesionNombre">Sin sesión</b><span id="sesionRol">Inicia sesión para continuar</span><br><br><button class="btn-white" onclick="cambiarPerfil()">↩ Cambiar perfil</button></div>
 <nav>
 <button id="n-dashboard" onclick="show('dashboard')">🏠 Dashboard</button>
 <button id="n-unidades" onclick="show('unidades')">🛏️ Unidades</button>
-<button id="n-reservas" onclick="show('reservas')">📅 Reservas</button>
-<button id="n-conta" onclick="show('conta')">🧾 Contabilidad</button>
+<button id="n-reservas" style="display:none" onclick="show('reservas')">📅 Reservas</button>
+<button id="n-conta" style="display:none" onclick="show('conta')">🧾 Contabilidad</button>
 <button id="n-usuarios" onclick="show('usuarios')">👥 Usuarios</button>
 <button id="n-config" class="active" onclick="show('config')">⚙️ Config.</button>
 </nav>
 <div class="hoy"><b>Hoy en la casa</b><p>13% ocupación • 7 espacios libres</p><span>Entran hoy: 1 • Salen hoy: 0</span></div>
 </aside>
 <main>
-<header><div><div class="k">📍 PUERTO NATALES • PATAGONIA</div><h1>Isla Yu - Puerto Natales</h1></div><div><span class="pill" id="rolPill">Dueño Isla Yu</span> <button class="btn" onclick="cerrarSesion()">Salir</button></div></header>
+<header><div><div class="k">📍 PUERTO NATALES • PATAGONIA</div><h1>Isla Yu - Puerto Natales</h1></div><div><span class="pill" id="rolPill">Sin sesión</span> <button class="btn" onclick="cerrarSesion()">Salir</button></div></header>
 <div class="wrap">
 
 <!-- DASHBOARD -->
@@ -87,7 +87,7 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <label>EMAIL</label><input id="email" type="email" placeholder="ej: dueno@islayu.cl">
 <label>CONTRASEÑA</label><input id="pass" type="password" placeholder="Tu contraseña de Supabase Auth">
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" onclick="login()">Entrar</button><button class="btn-big sec" onclick="registrar()">Crear cuenta (solo 1ª vez)</button></div><div id="loginMsg"></div>
-<p class="small">1ª vez: creá tu cuenta acá, después en Supabase → Table Editor → usuarios poné tu email con rol = admin. Voluntarios con rol = voluntario.</p></div>
+<p class="small">Una cuenta nueva no obtiene permisos automáticamente. Un administrador debe asignarle el rol en la tabla <b>usuarios</b> desde Supabase; la app no permite cambiar roles.</p></div>
 <div class="card"><h3>Roles</h3><div class="item"><span><b>Dueño Isla Yu</b> — Admin</span><span class="badge">Puede modificar</span></div><div class="item"><span><b>Voluntario</b> — Voluntario</span><span class="badge">Solo ver + limpieza</span></div></div></div>
 
 <!-- CONFIG - EXACTAMENTE COMO TU FOTO, SOLO CAMBIA LA TARJETA DE LA DERECHA -->
@@ -122,26 +122,40 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <button class="btn-big sec" onclick="location.reload()">Recargar vista</button>
 </div></div>
 
-<div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Copiá este SQL, pegalo en Supabase → SQL Editor → Run, y volvé a apretar Probar conexión. Es solo para usuarios logueados, sin acceso anónimo.</p>
-<pre id="sqlRLS">-- ISLA YU - RLS SEGURO - SOLO AUTHENTICATED, SIN ANON
-alter table public.unidades enable row level security;
-alter table public.camas enable row level security;
+<div class="card"><h3>🛡️ Si la prueba falla por RLS</h3><p class="small">Este SQL restringe reservas a usuarios cuyo rol admin fue asignado desde Supabase. Revisa que las tablas tengan las columnas esperadas y ejecútalo en Supabase → SQL Editor. No habilita acceso público ni permite que una cuenta se asigne el rol admin.</p>
+<pre id="sqlRLS">-- ISLA YU - RLS: SOLO ADMINISTRADORES ASIGNADOS
 alter table public.reservas enable row level security;
 alter table public.usuarios enable row level security;
-drop policy if exists "practica anon lee reservas" on public.reservas;
-drop policy if exists "practica anon crea reservas" on public.reservas;
-drop policy if exists "practica anon actualiza reservas" on public.reservas;
-drop policy if exists "public read reservas" on public.reservas;
-drop policy if exists "public insert reservas" on public.reservas;
-create policy "auth leen reservas" on public.reservas for select to authenticated using (true);
-create policy "auth crean reservas" on public.reservas for insert to authenticated with check (true);
-create policy "auth actualizan reservas" on public.reservas for update to authenticated using (true) with check (true);
-create policy "auth borran reservas" on public.reservas for delete to authenticated using (true);
-create policy "auth leen unidades" on public.unidades for select to authenticated using (true);
-create policy "auth leen usuarios" on public.usuarios for select to authenticated using (true);
-create policy "auth crean usuarios" on public.usuarios for insert to authenticated with check (true);
-create policy "auth leen camas" on public.camas for select to authenticated using (true);
--- NO debe quedar ninguna política para anon. Solo authenticated.</pre>
+revoke all privileges on table public.reservas, public.usuarios from public, anon;
+grant select, insert, update, delete on table public.reservas to authenticated;
+grant select on table public.usuarios to authenticated;
+
+do $$
+declare p record;
+begin
+  for p in
+    select tablename, policyname from pg_policies
+    where schemaname = 'public' and tablename in ('reservas', 'usuarios')
+  loop
+    execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
+create policy usuarios_leen_su_rol on public.usuarios
+  for select to authenticated
+  using (email = (select auth.jwt() -&gt;&gt; 'email'));
+
+create policy admins_gestionan_reservas on public.reservas
+  for all to authenticated
+  using (exists (
+    select 1 from public.usuarios u
+    where u.email = (select auth.jwt() -&gt;&gt; 'email') and u.rol = 'admin'
+  ))
+  with check (exists (
+    select 1 from public.usuarios u
+    where u.email = (select auth.jwt() -&gt;&gt; 'email') and u.rol = 'admin'
+  ));</pre>
+<p class="small">No crees políticas para <b>anon</b> ni políticas abiertas con <b>USING (true)</b>. Elimina las políticas anteriores al aplicar este bloque. Asigna roles únicamente desde el panel administrativo de Supabase.</p>
 <button class="btn-big sec" onclick="copiarSQL()">📋 Copiar SQL RLS seguro</button><div id="rlsMsg"></div></div>
 
 <div class="card"><h3>Cómo funciona esta versión</h3><p class="small">Los datos demo son: Habitación 1 Individual, Habitación 2 Pareja, Habitación 3 Dormitorio de 4 camas, Cabaña 1 y Casa 1. Las reservas de ejemplo usan precios manuales distintos. Al recargar la página, todo vuelve a los datos demo si no estás conectado. Cuando conectás a Supabase, las reservas nuevas se guardan en la nube.</p></div>
@@ -157,8 +171,8 @@ let USER=null, ROL='voluntario', IS_ADMIN=false, CONNECTED=false, CACHE=[];
 function msg(id,txt,ok){const e=document.getElementById(id);e.className=ok?'okbox':'errbox';e.textContent=txt;}
 function setBanner(txt,cls){const b=document.getElementById('banner'); if(b){b.className='banner '+cls; b.textContent=txt;} const b2=document.getElementById('banner2'); if(b2){b2.className='banner '+cls; b2.textContent=txt;}}
 function show(v){
+  if((v==='reservas'||v==='conta')&&!IS_ADMIN){alert('Solo Admin puede acceder a reservas y contabilidad.');return;}
   ['dashboard','unidades','reservas','conta','usuarios','config'].forEach(k=>{document.getElementById('v-'+k).classList.toggle('hidden',k!==v); document.getElementById('n-'+k).classList.toggle('active',k===v);});
-  if(v==='conta'&&!IS_ADMIN){alert('Contabilidad es solo Admin.'); show('dashboard'); return;}
   if(v==='reservas'||v==='dashboard') cargarTodo();
   if(v==='unidades') renderHab();
   if(v==='conta') cargarContabilidad();
@@ -180,19 +194,26 @@ async function login(){
   if(!email||!pass){msg('loginMsg','Falta email y contraseña.',false);return;}
   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
   if(error){msg('loginMsg','No entró: '+error.message,false);return;}
-  USER=data.user; await cargarRol(); msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);
+  USER=data.user; const roleError=await cargarRol();
+  if(roleError){msg('loginMsg','No se pudo verificar el rol; se aplicó acceso limitado. '+roleError.message,false);}
+  else{msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);}
   document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
-  document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
+  document.getElementById('sesionRol').textContent= roleError?'Rol no verificado • Acceso limitado':(ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza');
   document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
-  if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; else document.getElementById('n-conta').style.display='';
-  probarConexion();
+  document.getElementById('n-conta').style.display=IS_ADMIN?'':'none';
+  document.getElementById('n-reservas').style.display=IS_ADMIN?'':'none';
+  if(IS_ADMIN){show('dashboard');probarConexion();}
+  else{show('unidades');if(!roleError)msg('loginMsg','Tu cuenta no tiene acceso administrativo.',false);}
 }
 async function cargarRol(){
-  if(!USER) return;
-  try{const {data}=await sb.from('usuarios').select('rol').eq('email',USER.email).maybeSingle(); if(data&&data.rol){ROL=data.rol; IS_ADMIN=(ROL==='admin'); return;}}catch(e){}
-  ROL='voluntario'; IS_ADMIN=false;
+  if(!USER) return new Error('No hay una sesión activa.');
+  const {data,error}=await sb.from('usuarios').select('rol').eq('email',USER.email).maybeSingle();
+  if(error){ROL='voluntario';IS_ADMIN=false;return error;}
+  ROL=data&&data.rol==='admin'?'admin':'voluntario';
+  IS_ADMIN=ROL==='admin';
+  return null;
 }
-async function cerrarSesion(){await sb.auth.signOut(); USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; document.getElementById('sesionNombre').textContent='Dueño Isla Yu'; document.getElementById('rolPill').textContent='Dueño Isla Yu'; setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); cargarTodo();}
+async function cerrarSesion(){const {error}=await sb.auth.signOut();if(error){msg('loginMsg','No se pudo cerrar sesión: '+error.message,false);return;} USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; document.getElementById('sesionNombre').textContent='Sin sesión'; document.getElementById('sesionRol').textContent='Inicia sesión para continuar'; document.getElementById('rolPill').textContent='Sin sesión'; document.getElementById('n-conta').style.display='none'; document.getElementById('n-reservas').style.display='none'; setBanner('● Modo local: los cambios quedan solo en esta sesión del navegador. No se guarda en la nube ni se envía a ningún servicio.',''); show('config'); cargarTodo();}
 async function conectar(){
   // Conectar = guardar Settings + probar con sesión
   const url=document.getElementById('sbUrl').value.trim(); const key=document.getElementById('sbKey').value.trim();
@@ -204,6 +225,7 @@ async function probarConexion(){
   const btn=document.getElementById('btnProbar'); btn.disabled=true; btn.textContent='Probando...';
   const box=document.getElementById('testResult'); box.replaceChildren();
   if(!USER){msg('connMsg','Primero iniciá sesión en Usuarios con Supabase Auth. Sin sesión, la prueba debe fallar por seguridad.',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
+  if(!IS_ADMIN){msg('connMsg','Sólo un administrador puede verificar acceso a reservas.',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
   if(!url.startsWith('https://')||!key.startsWith('sb_publishable_')){msg('connMsg','URL debe empezar con https:// y clave con sb_publishable_...',false);btn.disabled=false;btn.textContent='🧪 Probar conexión';return;}
   try{
     const inicio=Date.now(); const {data,error}=await sb.from('reservas').select('id').limit(1); const ms=Date.now()-inicio;
@@ -223,6 +245,7 @@ function desconectar(){CONNECTED=false; sb=window.supabase.createClient(SUPABASE
 async function cargarTodo(){await cargarReservas(); actualizarDashboard();}
 async function cargarReservas(){
   const box=document.getElementById('lista'); if(!box) return; box.replaceChildren();
+  if(!IS_ADMIN){const d=document.createElement('div');d.className='item';d.textContent='Reservas disponibles sólo para administradores.';box.appendChild(d);return;}
   if(!USER){const d=document.createElement('div');d.className='item';d.textContent='Sin sesión — Andá a Usuarios e iniciá sesión.';box.appendChild(d);return;}
   if(!CONNECTED){const d=document.createElement('div');d.className='item';d.textContent='Sin conexión verificada — En Config. apretá Probar conexión.';box.appendChild(d);return;}
   const {data,error}=await sb.from('reservas').select('*').order('created_at',{ascending:false}).limit(30);
@@ -273,7 +296,7 @@ async function cargarContabilidad(){
 }
 (async()=>{
   const {data}=await sb.auth.getSession();
-  if(data.session){USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none';}
+  if(data.session){USER=data.session.user; const roleError=await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('sesionRol').textContent=roleError?'Rol no verificado • Acceso limitado':(ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza'); document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('n-conta').style.display=IS_ADMIN?'':'none'; document.getElementById('n-reservas').style.display=IS_ADMIN?'':'none';}
   const u=localStorage.getItem('islayu_sb_url'); const k=localStorage.getItem('islayu_sb_key'); if(u) document.getElementById('sbUrl').value=u; if(k) document.getElementById('sbKey').value=k;
   const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
   document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calc(); renderHab(); actualizarDashboard();
