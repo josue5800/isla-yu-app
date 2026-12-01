@@ -85,14 +85,25 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <div class="card"><h3 style="margin:0">Hoy en Isla Yu</h3><div id="hoyList"></div><button class="btn-big sec" onclick="cargarTodo()">🔄 Recargar datos</button></div>
 </div>
 
-<!-- UNIDADES -->
-<div id="v-unidades" class="hidden"><h2>Unidades</h2>
-<div class="card" id="cardAgregarUnidad"><h3 style="margin:0">+ Agregar unidad — Solo Admin</h3><p class="small">Ej: Voluntariado. Se guarda en Supabase y lo ven todos. Si no estás conectado, se guarda solo en esta sesión.</p>
-<label>NOMBRE DE LA UNIDAD *</label><input id="nuevaUnidadNombre" placeholder="Ej: Voluntariado" maxlength="40">
+<!-- UNIDADES - DISEÑO DE LA FOTO + NUBE -->
+<div id="v-unidades" class="hidden">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="font-size:52px;margin:0">Unidades</h2><button class="btn-big gold" style="margin:0" onclick="abrirAgregarUnidad()">+ Agregar unidad</button></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+<input id="buscUnidades" placeholder="Buscar por número o tipo..." oninput="renderHab()" style="flex:2;min-width:220px">
+<select id="filtroTipo" onchange="renderHab()" style="flex:1;min-width:140px"><option value="Todas">Todas</option><option>Individual</option><option>Pareja / Doble</option><option>Dormitorio</option><option>Cabaña</option><option>Casa</option><option>Voluntariado</option></select>
+<select id="filtroEstado" onchange="renderHab()" style="flex:1;min-width:140px"><option value="Todos">Todos</option><option>Disponible</option><option>Ocupada</option><option>Reservada</option><option>En limpieza</option><option>Fuera de servicio</option></select>
+</div>
+
+<div class="card" id="cardAgregarUnidad" style="display:none"><h3 style="margin:0">+ Agregar unidad — Solo Admin</h3><p class="small">Se guarda en Supabase y lo ven todos.</p>
+<label>NOMBRE *</label><input id="nuevaUnidadNombre" placeholder="Ej: Voluntariado" maxlength="40">
 <label>TIPO</label><select id="nuevaUnidadTipo"><option>Individual</option><option>Pareja / Doble</option><option>Dormitorio</option><option>Cabaña</option><option>Casa</option><option>Voluntariado</option></select>
 <label>CAPACIDAD (personas)</label><input id="nuevaUnidadCap" type="number" min="1" value="1">
-<button class="btn-big gold" onclick="agregarUnidad()">+ Agregar unidad</button><div id="msgUnidad"></div></div><p class="sub">Por número. Dormitorio muestra camas por separado.</p><div class="card"><div id="hablist" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"></div></div>
-<div class="card"><h3>Marcar limpieza</h3><label>UNIDAD / CAMA</label><select id="limpSel"><option>Habitación 1 — En limpieza</option><option>Habitación 2 — En limpieza</option><option>Habitación 3 — Cama 1 En limpieza</option><option>Cabaña 1 — En limpieza</option><option>Casa 1 — En limpieza</option></select><button class="btn-big" onclick="marcarLimpieza()">Marcar En limpieza</button><div id="limpMsg"></div></div></div>
+<label>DESCRIPCIÓN</label><input id="nuevaUnidadDesc" placeholder="Ej: Cabaña con cocina y terraza reparada del viento." maxlength="120">
+<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" onclick="agregarUnidad()">+ Agregar unidad</button><button class="btn-big sec" onclick="cerrarAgregarUnidad()">Cancelar</button></div><div id="msgUnidad"></div></div>
+
+<div id="hablist" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px"></div>
+<div class="card"><h3 style="margin:0">Marcar limpieza rápida</h3><label>UNIDAD</label><select id="limpSel"><option>Seleccioná una unidad en la lista de arriba</option></select><button class="btn-big" onclick="marcarLimpieza()">Marcar En limpieza</button><div id="limpMsg"></div></div>
+</div>
 
 <!-- RESERVAS -->
 <div id="v-reservas" class="hidden"><h2>Reservas</h2><p class="sub">Precio por noche manual en CLP, obligatorio.</p>
@@ -328,33 +339,69 @@ async function guardar(){
 }
 function calc(){const p=Number(document.getElementById('precio').value);const ing=document.getElementById('ing').value;const sal=document.getElementById('sal').value;let n=1;if(ing&&sal)n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));if(p)document.getElementById('total').value=p*n;}
 ['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+function descUnidad(u){
+  if(u.descripcion) return u.descripcion;
+  const d={'Cabaña':'Cabaña con cocina y terraza reparada del viento.','Casa':'Casa completa para grupos y estadías largas.','Dormitorio':'Dormitorio compartido, camas por separado.','Individual':'Habitación individual, ideal para 1 persona.','Pareja / Doble':'Habitación doble para 2 personas.','Voluntariado':'Espacio para voluntariado de Isla Yu.'};
+  return d[u.tipo]|| (u.tipo+' para '+u.cap+' persona'+(u.cap>1?'s':'')+'.');
+}
 function renderHab(){
   const box=document.getElementById('hablist'); if(!box) return; box.replaceChildren();
-  const card=document.getElementById('cardAgregarUnidad'); if(card) card.style.display = IS_ADMIN ? '' : 'none';
-  if(!USER || !CONNECTED){ const d=document.createElement('div'); d.className='room'; d.textContent='Sin conexión — Conectá con tu cuenta en Usuarios y probá la conexión en Config. para ver las unidades de la nube.'; box.appendChild(d); return; }
-  if(!UNIDADES_DINAMICAS.length){ const d=document.createElement('div'); d.className='room'; d.textContent='Sin unidades en la nube. Agregá la primera arriba: ej Voluntariado, Habitación 1, etc.'; box.appendChild(d); return; }
-  // Ordenar por numero/nombre: Habitacion 1,2,3... Cabaña, Casa, Voluntariado
-  const ordenadas=[...UNIDADES_DINAMICAS].sort((a,b)=>a.nombre.localeCompare(b.nombre, 'es', {numeric:true}));
-  ordenadas.forEach(u=>{
-    const d=document.createElement('div'); d.className='room';
-    const b=document.createElement('b'); b.textContent=u.nombre;
-    const p=document.createElement('div'); p.textContent=u.tipo+' — '+u.cap+' persona'+(u.cap>1?'s':'');
-    d.append(b,p);
+  const card=document.getElementById('cardAgregarUnidad'); if(card && !IS_ADMIN) card.style.display='none';
+  if(!USER || !CONNECTED){ const d=document.createElement('div'); d.className='card'; d.style.gridColumn='1 / -1'; d.textContent='Sin conexión — Conectá con tu cuenta en Usuarios y probá la conexión en Config. para ver las unidades de la nube.'; box.appendChild(d); return; }
+  const q=(document.getElementById('buscUnidades')?.value||'').toLowerCase();
+  const ft=document.getElementById('filtroTipo')?.value||'Todas';
+  const fe=document.getElementById('filtroEstado')?.value||'Todos';
+  let lista=[...UNIDADES_DINAMICAS].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true}));
+  if(q) lista=lista.filter(u=>(u.nombre+' '+u.tipo).toLowerCase().includes(q));
+  if(ft!=='Todas') lista=lista.filter(u=>u.tipo===ft);
+  if(fe!=='Todos') lista=lista.filter(u=>(u.estado||'Disponible')===fe);
+  if(!lista.length){ const d=document.createElement('div'); d.className='card'; d.style.gridColumn='1 / -1'; d.textContent='Sin unidades con ese filtro. Agregá una con + Agregar unidad.'; box.appendChild(d); return; }
+  // Actualizar select de limpieza rapida
+  const limp=document.getElementById('limpSel'); if(limp){ limp.replaceChildren(); UNIDADES_DINAMICAS.forEach(u=>{ const o=document.createElement('option'); o.textContent=u.nombre+' — En limpieza'; limp.appendChild(o); }); }
+  lista.forEach(u=>{
+    const estado=u.estado||'Disponible';
+    const d=document.createElement('div'); d.className='card'; d.style.margin='0';
+    const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:flex-start;gap:10px';
+    const left=document.createElement('div');
+    const tipo=document.createElement('div'); tipo.style.cssText='color:#d08a6a;letter-spacing:2px;font-size:13px;font-weight:800;font-family:system-ui'; tipo.textContent=u.tipo.toUpperCase();
+    const nombre=document.createElement('div'); nombre.style.cssText='font-size:32px;font-weight:800'; nombre.textContent=u.nombre;
+    left.append(tipo,nombre);
+    const badge=document.createElement('span'); badge.className='badge'; badge.style.cssText='background:#fef3c7;color:#333;font-size:13px;padding:8px 12px'; if(estado==='Disponible') badge.style.background='#e8f5e9'; if(estado==='Ocupada') badge.style.background='#fecaca'; badge.textContent=estado;
+    top.append(left,badge);
+    const desc=document.createElement('p'); desc.className='small'; desc.style.cssText='font-size:15px;opacity:.9'; desc.textContent=u.cap+' personas · '+(u.tipo==='Dormitorio'?u.cap+' camas':'1 cama')+' · '+descUnidad(u);
+    const precio=document.createElement('div'); precio.style.cssText='background:#16281f;border-radius:14px;padding:14px;font-family:system-ui'; precio.innerHTML='Precio: <b>Precio según reserva</b>';
+    const lbl=document.createElement('div'); lbl.style.cssText='font-family:system-ui;letter-spacing:1px;font-weight:800;margin-top:16px;font-size:13px'; lbl.textContent='CAMBIAR ESTADO CON UN TOQUE';
+    const estados=document.createElement('div'); estados.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px';
+    ['Disponible','Ocupada','Reservada','En limpieza','Fuera de servicio'].forEach(e=>{
+      const b=document.createElement('button'); b.textContent=e; b.style.cssText='background:transparent;border:1px solid #5a7a68;color:#fff;padding:10px 14px;border-radius:20px;cursor:pointer;font-family:system-ui;font-weight:700'; if(e===estado) b.style.background='#2f5a43';
+      b.onclick=()=>cambiarEstadoUnidad(u.id,e); estados.appendChild(b);
+    });
+    const foot=document.createElement('div'); foot.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap';
+    const btns=document.createElement('div'); btns.style.cssText='display:flex;gap:8px';
     if(IS_ADMIN){
-      const br=document.createElement('br'); d.append(br);
-      const btnE=document.createElement('button'); btnE.className='btn-big sec'; btnE.style.cssText='padding:8px 12px;font-size:13px;margin-right:6px'; btnE.textContent='✏️ Modificar'; btnE.onclick=()=>editarUnidad(u.id);
-      const btnD=document.createElement('button'); btnD.className='btn-big sec'; btnD.style.cssText='padding:8px 12px;font-size:13px'; btnD.textContent='🗑️ Eliminar'; btnD.onclick=()=>eliminarUnidad(u.id);
-      d.append(btnE,btnD);
+      const be=document.createElement('button'); be.textContent='Editar'; be.style.cssText='background:transparent;border:1px solid #5a7a68;color:#fff;padding:10px 14px;border-radius:12px;cursor:pointer;font-family:system-ui;font-weight:700'; be.onclick=()=>editarUnidad(u.id);
+      const bd=document.createElement('button'); bd.textContent='Eliminar'; bd.style.cssText='background:transparent;border:1px solid #5a7a68;color:#c27a7a;padding:10px 14px;border-radius:12px;cursor:pointer;font-family:system-ui;font-weight:700'; bd.onclick=()=>eliminarUnidad(u.id);
+      btns.append(be,bd);
     }
+    const hint=document.createElement('span'); hint.className='small'; hint.textContent= IS_ADMIN ? 'Puedes editar esta unidad' : 'Solo ver';
+    foot.append(btns,hint);
+    d.append(top,desc,precio,lbl,estados,foot);
     box.appendChild(d);
   });
+}
+function abrirAgregarUnidad(){ if(!IS_ADMIN){ alert('Solo Admin puede agregar unidades.'); return; } const c=document.getElementById('cardAgregarUnidad'); if(c) c.style.display=''; c.scrollIntoView({behavior:'smooth'}); }
+function cerrarAgregarUnidad(){ const c=document.getElementById('cardAgregarUnidad'); if(c) c.style.display='none'; }
+async function cambiarEstadoUnidad(id, nuevoEstado){
+  const {error}=await sb.from('unidades').update({estado:nuevoEstado}).eq('id',id);
+  if(error){ alert('Error al cambiar estado: '+error.message); return; }
+  cargarUnidades();
 }
 
 async function cargarUnidades(){
   if(!USER || !CONNECTED){ UNIDADES_DINAMICAS=[]; renderHab(); renderDashboard(); return; }
   const {data,error}=await sb.from('unidades').select('*').order('id',{ascending:true});
   if(error){ console.error(error); UNIDADES_DINAMICAS=[]; }
-  else { UNIDADES_DINAMICAS=(data||[]).map(u=>({id:u.id, nombre:u.numero||u.nombre||('Unidad '+(u.id||'')), tipo:u.tipo||'Individual', cap:Number(u.capacidad||1)})); }
+  else { UNIDADES_DINAMICAS=(data||[]).map(u=>({id:u.id, nombre:u.numero||u.nombre||('Unidad '+(u.id||'')), tipo:u.tipo||'Individual', cap:Number(u.capacidad||1), estado:u.estado||'Disponible', descripcion:u.descripcion||''})); }
   renderHab(); renderDashboard(); actualizarSelectReservas();
 }
 function editarUnidad(id){
@@ -364,10 +411,11 @@ function editarUnidad(id){
   const tipo=prompt('Tipo (Individual / Pareja / Dormitorio / Cabaña / Casa / Voluntariado):', u.tipo); if(tipo===null) return;
   const capStr=prompt('Capacidad (personas):', String(u.cap)); if(capStr===null) return;
   const cap=Number(capStr)||1;
-  guardarEdicionUnidad(id, nombre.trim()||u.nombre, tipo.trim()||u.tipo, cap);
+  const desc=prompt('Descripción:', u.descripcion||descUnidad(u)); if(desc===null) return;
+  guardarEdicionUnidad(id, nombre.trim()||u.nombre, tipo.trim()||u.tipo, cap, desc.trim());
 }
-async function guardarEdicionUnidad(id, nombre, tipo, cap){
-  const {error}=await sb.from('unidades').update({numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap}).eq('id',id);
+async function guardarEdicionUnidad(id, nombre, tipo, cap, desc){
+  const {error}=await sb.from('unidades').update({numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap, descripcion:desc||''}).eq('id',id);
   if(error){ alert('Error al modificar: '+error.message); return; }
   alert('Unidad modificada ✓'); cargarUnidades();
 }
@@ -384,6 +432,7 @@ async function agregarUnidad(){
   const nombre = document.getElementById('nuevaUnidadNombre').value.trim();
   const tipo = document.getElementById('nuevaUnidadTipo').value;
   const cap = Number(document.getElementById('nuevaUnidadCap').value)||1;
+  const desc = (document.getElementById('nuevaUnidadDesc')?.value||'').trim();
   if(!nombre){ msg('msgUnidad','Poné el nombre, ej: Voluntariado.',false); return; }
   if(UNIDADES_DINAMICAS.some(u=>u.nombre.toLowerCase()===nombre.toLowerCase())){ msg('msgUnidad','Esa unidad ya existe.',false); return; }
   msg('msgUnidad','Guardando...',true);
@@ -391,7 +440,7 @@ async function agregarUnidad(){
   if(USER && CONNECTED){
     // Probar con las columnas que existan: si falta capacidad, probar sin ella
     const intentos = [
-      {numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap},
+      {numero:nombre, nombre:nombre, tipo:tipo, capacidad:cap, descripcion:desc, estado:'Disponible'},
       {numero:nombre, tipo:tipo, capacidad:cap},
       {numero:nombre, tipo:tipo},
       {nombre:nombre, tipo:tipo},
@@ -408,8 +457,8 @@ async function agregarUnidad(){
     if(guardadoDB){ msg('msgUnidad','Unidad "'+nombre+'" agregada y guardada en Supabase ✓',true); }
     else { msg('msgUnidad','Error: '+(ultimoError?ultimoError.message:'')+' — Corré el SQL de arreglar unidades que te pasé y volvé a intentar. No se guardó.',false); return; }
   } else { msg('msgUnidad','Sin conexión. Conectá primero en Usuarios / Config. para guardar en la nube.',false); return; }
-  UNIDADES_DINAMICAS.push({nombre, tipo, cap});
-  document.getElementById('nuevaUnidadNombre').value='';
+  UNIDADES_DINAMICAS.push({nombre, tipo, cap, estado:'Disponible', descripcion:desc});
+  document.getElementById('nuevaUnidadNombre').value=''; if(document.getElementById('nuevaUnidadDesc')) document.getElementById('nuevaUnidadDesc').value=''; cerrarAgregarUnidad();
   renderHab(); renderDashboard(); actualizarSelectReservas();
 }
 function actualizarSelectReservas(){
@@ -419,7 +468,7 @@ function actualizarSelectReservas(){
   UNIDADES_DINAMICAS.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true})).forEach(u=>{ const opt=document.createElement('option'); opt.value=u.id; opt.textContent=u.nombre+' — '+u.tipo+' ('+u.cap+')'; sel.appendChild(opt); });
 }
 
-function marcarLimpieza(){msg('limpMsg','Marcado: '+document.getElementById('limpSel').value+' ✓',true);}
+function marcarLimpieza(){ const sel=document.getElementById('limpSel')?.value||''; const nombre=sel.split(' — ')[0]; const u=UNIDADES_DINAMICAS.find(x=>x.nombre===nombre); if(!u){msg('limpMsg','Elegí una unidad.',false);return;} cambiarEstadoUnidad(u.id,'En limpieza'); msg('limpMsg','Marcado: '+nombre+' → En limpieza ✓',true); }
 async function cargarContabilidad(){
   if(!IS_ADMIN){msg('contaBox','Solo Admin.',false);return;}
   if(!CONNECTED){msg('contaBox','Sin conexión.',false);return;}
