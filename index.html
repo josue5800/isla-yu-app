@@ -91,6 +91,7 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <label>HUÉSPED *</label><input id="huesped" maxlength="80" placeholder="Nombre huésped">
 <label>UNIDAD *</label><select id="unidad" onchange="alCambiarUnidad()"><option>Sin unidades en la nube</option></select>
 <div style="display:flex;gap:10px"><div style="flex:1"><label>INGRESO</label><input id="ing" type="date"></div><div style="flex:1"><label>SALIDA</label><input id="sal" type="date"></div></div>
+<div style="display:flex;gap:10px"><div style="flex:1"><label>NOCHES</label><input id="noches" type="number" min="1" value="1"></div><div style="flex:2"><div id="nochesInfo" class="small" style="margin-top:26px"></div></div></div>
 <label style="display:flex;gap:10px;align-items:center;cursor:pointer;background:#2f4a3c;border:1px solid #345243;border-radius:14px;padding:14px;margin-top:14px"><input id="esVoluntario" type="checkbox" onchange="actualizarPrecioVoluntario()" style="width:22px;height:22px;accent-color:#d9a441"> <span style="font-size:15px;letter-spacing:0">🙋 Voluntario — NO PAGA por la habitación</span></label><div id="voluntarioAviso" class="small" style="display:none;color:#d9a441;margin-top:8px">✓ Estancia de voluntariado: precio $0, no suma a ingresos, pero sí ocupa la unidad y aparece en Dashboard.</div>
 <label>PRECIO POR NOCHE CLP *</label><input id="precio" type="number" min="0" placeholder="Ej: 25000">
 <div id="precioAyuda" class="small">Si es voluntario, dejalo en 0.</div>
@@ -98,7 +99,15 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <button class="btn-big gold" onclick="guardar()">💾 Guardar reserva en Supabase</button><div id="msg"></div></div>
 <div class="card"><h3>Reservas en Supabase</h3><button class="btn-big sec" onclick="cargarReservas()">🔄 Recargar reservas</button><div id="lista"></div></div></div>
 
-<div id="v-conta" class="hidden"><h2>Contabilidad</h2><p class="sub">Solo Admin. Datos desde la nube.</p><div class="card"><div id="contaBox"></div><button class="btn-big sec" onclick="cargarContabilidad()">Recalcular</button></div></div>
+<div id="v-conta" class="hidden"><h2>Contabilidad</h2><p class="sub">Solo Admin. Datos desde la nube. Voluntariado $0 no suma a ingresos, pero sí cuenta como ocupado.</p>
+<div class="card" style="margin-bottom:14px"><div class="small" style="margin-bottom:8px">PERÍODO DEL REPORTE</div><div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="btn-big sec" id="repBtnTodo" onclick="cambiarPeriodoReporte('todo')">Todo</button>
+<button class="btn-big sec" id="repBtnMes" onclick="cambiarPeriodoReporte('mes')">Este mes</button>
+<button class="btn-big sec" id="repBtnMesAnt" onclick="cambiarPeriodoReporte('mesAnt')">Mes pasado</button>
+<button class="btn-big sec" id="repBtn6m" onclick="cambiarPeriodoReporte('6m')">Últimos 6 meses</button>
+<button class="btn-big gold" onclick="cargarContabilidad()">↻ Recalcular</button>
+</div><div class="small" id="repPeriodoTxt" style="margin-top:8px"></div></div>
+<div id="contaBox"></div></div>
 
 <div id="v-usuarios" class="hidden"><h2>Usuarios</h2><p class="sub">Solo Admin crea y quita usuarios. Voluntario y Trabajador no ven este módulo.</p>
 <div class="card" id="moduloUsuariosAdmin" style="display:none"><h3 style="margin:0">👑 Crear usuario — Solo Admin</h3><p class="small">Creás el usuario y le das el rol. Queda guardado en Supabase y lo ven todos. Después la persona entra con ese email + contraseña.</p>
@@ -288,16 +297,18 @@ function abrirEditarReserva(r){
     opcionesHab = '<option value="'+(isNaN(unidadActualId)?'':unidadActualId)+'">Sin unidades en la nube — recargá la página</option>';
   }
   const selectHab = '<label>HABITACIÓN</label><select id="m_unidad">'+opcionesHab+'</select><p class="small" style="margin:4px 0 0">Si cambiás de habitación, la anterior queda libre (si no tiene otro huésped) y la nueva queda Ocupada. El precio y el total no cambian solos, los podés corregir abajo.</p>';
-  abrirModal('Editar reserva', campo('HUÉSPED','m_huesped',nombreReserva(r)==='Sin nombre'?'':nombreReserva(r))+selectHab+campo('PRECIO POR NOCHE CLP','m_precio',r.precio_noche||r.total||0,'number')+campo('TOTAL CLP','m_total',r.total||0,'number')+campoSelect('ESTADO','m_estado_res',['activa','cancelada','finalizada'],r.estado||'activa'), 'Guardar cambios', async ()=>{
-    const huesped=document.getElementById('m_huesped').value.trim(); const precio=Number(document.getElementById('m_precio').value)||0; const total=Number(document.getElementById('m_total').value)||precio; const estado=document.getElementById('m_estado_res').value;
+  const nochesEdit=nochesDe(r)||1;
+  setTimeout(()=>{ const mp=document.getElementById('m_precio'), mt=document.getElementById('m_total'), mn=document.getElementById('m_noches'); if(!mp||!mt||!mn) return; const rec=(desde)=>{ const n=Math.max(1,Number(mn.value)||1); if(desde==='total'){ const tot=Number(mt.value)||0; if(tot>0) mp.value=Math.floor(tot/n); } else { const p=Number(mp.value)||0; if(p>0) mt.value=Math.round(p*n); } const inf=document.getElementById('editNochesInfo'); if(inf) inf.textContent=n+' noches • Total = precio × noches, sin decimales.'; }; mp.addEventListener('input',()=>rec('precio')); mt.addEventListener('input',()=>rec('total')); mn.addEventListener('input',()=>rec('precio')); },50);
+  abrirModal('Editar reserva', campo('HUÉSPED','m_huesped',nombreReserva(r)==='Sin nombre'?'':nombreReserva(r))+selectHab+campo('NOCHES','m_noches',nochesEdit,'number')+campo('PRECIO POR NOCHE CLP','m_precio',r.precio_noche||r.total||0,'number')+campo('TOTAL CLP','m_total',r.total||0,'number')+campoSelect('ESTADO','m_estado_res',['activa','cancelada','finalizada'],r.estado||'activa')+'<p class="small" id="editNochesInfo" style="margin-top:6px">'+nochesEdit+' noches • Si cambiás el precio, el total se recalcula. Si cambiás el total, el precio por noche se recalcula redondeado.</p>', 'Guardar cambios', async ()=>{
+    const huesped=document.getElementById('m_huesped').value.trim(); const precio=redondearCLP(Number(document.getElementById('m_precio').value)||0); const total=redondearCLP(Number(document.getElementById('m_total').value)||precio); const estado=document.getElementById('m_estado_res').value; const nochesEdit2=Math.max(1, Number(document.getElementById('m_noches').value)||1);
     const nuevaUnidadId=Number(document.getElementById('m_unidad').value);
     if(!huesped){ modalError('Poné el huésped.'); return; }
     if(!nuevaUnidadId){ modalError('Elegí una habitación.'); return; }
     const cambioUnidad = !isNaN(unidadActualId) && nuevaUnidadId!==unidadActualId;
-    const {error}=await sb.from('reservas').update({huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId}).eq('id',r.id);
+    const {error}=await sb.from('reservas').update({huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId, noches:nochesEdit2}).eq('id',r.id);
     if(error){ modalError('Error: '+error.message); return; }
     // Actualizar CACHE primero para que el cálculo de "queda libre" sea correcto
-    CACHE=CACHE.map(x=>x.id===r.id?{...x, huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId}:x);
+    CACHE=CACHE.map(x=>x.id===r.id?{...x, huesped:huesped, precio_noche:precio, total:total, estado:estado, unidad_id:nuevaUnidadId, noches:nochesEdit2}:x);
     if(estado==='activa'){
       if(cambioUnidad){
         await liberarUnidadSiLibre(unidadActualId, false);
@@ -646,8 +657,8 @@ async function guardar(){
   if(!huesped){ msg('msg','Falta el huésped.',false); return; }
   if(!esVolAuto && !precio){ msg('msg','Falta el precio. Si es voluntario, marcá «Voluntario — NO PAGA».',false); return; }
   if(!unidad){ msg('msg','Elegí una unidad de la nube.',false); return; }
-  let noches=1; if(ing&&sal) noches=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000));
-  const total= esVolAuto ? 0 : (totalInput|| precio*noches);
+  let noches=Math.max(1, Number(document.getElementById('noches')?.value)||0); if(!noches && ing&&sal) noches=nochesPorFechas(ing,sal); if(!noches) noches=1;
+  const total= esVolAuto ? 0 : redondearCLP(totalInput|| precio*noches);
   msg('msg','Guardando...',true);
   let error=null;
   try{
@@ -681,15 +692,111 @@ async function guardar(){
       mostrarToast('Unidad ocupada automáticamente ✓');
     }catch(e){} document.getElementById('huesped').value=''; document.getElementById('precio').value=''; document.getElementById('total').value=''; const chk=document.getElementById('esVoluntario'); if(chk) chk.checked=false; actualizarPrecioVoluntario(); cargarTodo(); }
 }
-function calc(){ if(document.getElementById('esVoluntario')?.checked){ document.getElementById('total').value=0; return; } const p=Number(document.getElementById('precio').value); const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value; let n=1; if(ing&&sal) n=Math.max(1,Math.round((new Date(sal)-new Date(ing))/86400000)); if(p) document.getElementById('total').value=p*n; }
-['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',calc));
+let ULTIMO_CAMPO_EDITADO='precio';
+function redondearCLP(v){ return Math.round(Number(v||0)); } // sin decimales, números redondos
+function nochesPorFechas(ing,sal){ if(!ing||!sal) return 1; const d1=new Date(ing+'T00:00:00'); const d2=new Date(sal+'T00:00:00'); return Math.max(1, Math.round((d2-d1)/86400000)); }
+function actualizarNochesInfo(){
+  const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value; const n=Number(document.getElementById('noches').value)||1;
+  const info=document.getElementById('nochesInfo'); if(!info) return;
+  if(ing&&sal){ const diff=nochesPorFechas(ing,sal); info.textContent='Del '+fmtFecha(ing)+' al '+fmtFecha(sal)+' = '+diff+' noche'+(diff!==1?'s':'')+' (la noche de salida no se cobra, ese día sale). Si cobrás distinto, corregí NOCHES a mano.'; }
+  else info.textContent='Poné ingreso y salida para calcular las noches. Podés corregir NOCHES a mano.';
+}
+function calc(desde){
+  if(desde) ULTIMO_CAMPO_EDITADO=desde;
+  if(document.getElementById('esVoluntario')?.checked){ document.getElementById('total').value=0; actualizarNochesInfo(); return; }
+  const ing=document.getElementById('ing').value; const sal=document.getElementById('sal').value;
+  // Si cambiaron las fechas, recalcular noches. Si el usuario corrigió NOCHES a mano, no pisarlo hasta que cambie la fecha.
+  const claveFechas=ing+'|'+sal;
+  if(window._ultimasFechas!==claveFechas){ window._ultimasFechas=claveFechas; if(ing&&sal) document.getElementById('noches').value=nochesPorFechas(ing,sal); }
+  const n=Math.max(1, Number(document.getElementById('noches').value)||1);
+  const precioEl=document.getElementById('precio'); const totalEl=document.getElementById('total');
+  if(ULTIMO_CAMPO_EDITADO==='total'){
+    const tot=Number(totalEl.value)||0;
+    if(tot>0 && n>0){ precioEl.value=Math.floor(tot/n); }
+  } else {
+    const p=Number(precioEl.value)||0;
+    if(p>0){ totalEl.value=redondearCLP(p*n); }
+  }
+  actualizarNochesInfo();
+}
+['precio','ing','sal'].forEach(id=>document.getElementById(id).addEventListener('input',()=>calc(id==='precio'?'precio':'fechas')));
+document.getElementById('noches').addEventListener('input',()=>calc('precio'));
+document.getElementById('total').addEventListener('input',()=>calc('total'));
+document.getElementById('precio').addEventListener('input',()=>calc('precio'));
+let REPORTE_PERIODO='todo';
+function cambiarPeriodoReporte(p){ REPORTE_PERIODO=p; cargarContabilidad(); }
+function fmtCLP(n){ return '$'+Number(n||0).toLocaleString('es-CL')+' CLP'; }
+function mesLabel(yyyyMM){ const meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; const [y,m]=yyyyMM.split('-'); return meses[Number(m)-1]+' '+String(y).slice(2); }
+function barraVertical(titulo, valor, max, color){ const pct=max>0?Math.round(valor/max*100):0; return '<div style="flex:1;min-width:52px;text-align:center"><div style="font-size:11px;font-weight:700;margin-bottom:4px">'+fmtCLP(valor)+'</div><div style="height:130px;display:flex;align-items:flex-end;justify-content:center"><div style="width:34px;height:'+Math.max(pct,3)+'%;background:'+color+';border-radius:8px 8px 0 0"></div></div><div style="font-size:11px;margin-top:6px;font-weight:700">'+titulo+'</div></div>'; }
+function barraHorizontal(nombre, valor, max, color, textoValor){ const pct=max>0?Math.round(valor/max*100):0; return '<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:13px"><b>'+nombre+'</b><span>'+textoValor+'</span></div><div style="height:14px;background:#22382e;border-radius:99px;overflow:hidden;margin-top:4px"><div style="width:'+pct+'%;height:100%;background:'+color+';border-radius:99px"></div></div></div>'; }
 async function cargarContabilidad(){
-  if(!IS_ADMIN){ const b=document.getElementById('contaBox'); if(b) b.textContent='Solo Admin.'; return; }
-  if(!CONNECTED){ const b=document.getElementById('contaBox'); if(b) b.textContent='Sin conexión.'; return; }
-  const {data,error}=await sb.from('reservas').select('total,precio_noche');
-  if(error){ const b=document.getElementById('contaBox'); if(b) b.textContent='Error: '+error.message; return; }
-  const total=(data||[]).filter(r=>r.tipo_reserva!=='voluntariado').reduce((s,r)=>s+Number(r.total||r.precio_noche||0),0);
-  const box=document.getElementById('contaBox'); box.replaceChildren(); const d=document.createElement('div'); d.className='item'; d.textContent='Total: $'+total.toLocaleString('es-CL')+' CLP — Cantidad: '+(data||[]).length; box.appendChild(d);
+  const box=document.getElementById('contaBox'); if(!box) return;
+  if(!IS_ADMIN){ box.innerHTML='<div class="card">Solo Admin.</div>'; return; }
+  if(!CONNECTED){ box.innerHTML='<div class="card">Sin conexión. Entrá con tu sesión y se conecta sola.</div>'; return; }
+  box.innerHTML='<div class="card">Calculando reportes…</div>';
+  // Asegurar unidades para resolver tipo / nombre
+  if(!UNIDADES_DINAMICAS.length){ try{ const {data:uData}=await sb.from('unidades').select('*').order('id',{ascending:true}); if(uData) UNIDADES_DINAMICAS=uData.map(u=>({id:u.id, nombre:u.numero||u.nombre||('Unidad '+(u.id||'')), tipo:u.tipo||'Individual', cap:Number(u.capacidad||1), estado:u.estado||'Disponible', descripcion:u.descripcion||''})); }catch(e){} }
+  const {data:reservas, error}=await sb.from('reservas').select('*').order('fecha_entrada',{ascending:true}).limit(1000);
+  if(error){ box.innerHTML='<div class="card">Error: '+error.message+'</div>'; return; }
+  let gastos=[]; try{ const g=await sb.from('gastos').select('*').order('fecha',{ascending:true}).limit(1000); if(!g.error) gastos=g.data||[]; }catch(e){}
+  const todas=(reservas||[]).filter(r=>(r.estado||'activa')!=='cancelada');
+  // Filtro por período según fecha de entrada
+  const hoy=new Date(); const ym=(d)=>String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0');
+  const mesActual=ym(hoy); const mesAnt=ym(new Date(hoy.getFullYear(), hoy.getMonth()-1, 1));
+  const hace6=new Date(hoy.getFullYear(), hoy.getMonth()-5, 1);
+  function enPeriodo(r){ const f=String(r.fecha_entrada||r.fecha_ingreso||'').slice(0,7); if(!f) return REPORTE_PERIODO==='todo'; if(REPORTE_PERIODO==='mes') return f===mesActual; if(REPORTE_PERIODO==='mesAnt') return f===mesAnt; if(REPORTE_PERIODO==='6m') return f>=ym(hace6); return true; }
+  const lista=todas.filter(enPeriodo);
+  const esVol=(r)=> (r.tipo_reserva==='voluntariado'||totalDeReserva(r)===0);
+  const ingresoDe=(r)=> esVol(r)?0:totalDeReserva(r);
+  const ingresos=lista.reduce((s,r)=>s+ingresoDe(r),0);
+  const noches=lista.reduce((s,r)=>s+nochesDe(r),0);
+  const pagantes=lista.filter(r=>!esVol(r));
+  const voluntarios=lista.filter(esVol);
+  const ticket=pagantes.length?Math.round(ingresos/pagantes.length):0;
+  // Gastos del período (si la tabla tiene fecha; si no, se cuentan todos)
+  const gastosPeriodo=gastos.filter(g=>{ if(REPORTE_PERIODO==='todo') return true; const f=String(g.fecha||g.created_at||'').slice(0,7); if(!f) return true; if(REPORTE_PERIODO==='mes') return f===mesActual; if(REPORTE_PERIODO==='mesAnt') return f===mesAnt; if(REPORTE_PERIODO==='6m') return f>=ym(hace6); return true; });
+  const totalGastos=gastosPeriodo.reduce((s,g)=>s+Number(g.monto??g.total??g.valor??0),0);
+  const neto=ingresos-totalGastos;
+  const periodoTxt={todo:'Todo el historial', mes:'Este mes ('+mesLabel(mesActual)+')', mesAnt:'Mes pasado ('+mesLabel(mesAnt)+')', '6m':'Últimos 6 meses'}[REPORTE_PERIODO]||'Todo';
+  const pt=document.getElementById('repPeriodoTxt'); if(pt) pt.textContent='Viendo: '+periodoTxt+' • '+lista.length+' reservas (canceladas no cuentan)';
+  ['repBtnTodo','repBtnMes','repBtnMesAnt','repBtn6m'].forEach(id=>{ const b=document.getElementById(id); if(b) b.style.outline=''; });
+  const btnActivo={todo:'repBtnTodo', mes:'repBtnMes', mesAnt:'repBtnMesAnt', '6m':'repBtn6m'}[REPORTE_PERIODO]; const ba=document.getElementById(btnActivo); if(ba) ba.style.outline='2px solid #d9a441';
+  // 1) Ingresos por mes — últimos 6 meses (siempre, para ver la tendencia)
+  const meses6=[]; for(let i=5;i>=0;i--){ const d=new Date(hoy.getFullYear(), hoy.getMonth()-i, 1); meses6.push(ym(d)); }
+  const porMes=meses6.map(m=>({mes:m, total:todas.filter(r=>String(r.fecha_entrada||r.fecha_ingreso||'').slice(0,7)===m).reduce((s,r)=>s+ingresoDe(r),0)}));
+  const maxMes=Math.max(...porMes.map(x=>x.total),1);
+  const htmlMes='<div class="card"><h3 style="margin:0">📈 Ingresos por mes — tendencia</h3><p class="small">¿Sube o baja la casa? Si un mes cae mucho, revisá ocupación de ese mes.</p><div style="display:flex;gap:8px;align-items:flex-end;margin-top:10px">'+porMes.map(x=>barraVertical(mesLabel(x.mes), x.total, maxMes, x.mes===mesActual?'#d9a441':'#5a7a68')).join('')+'</div></div>';
+  // 2) Ingresos por tipo de unidad
+  const porTipo={}; lista.forEach(r=>{ const u=UNIDADES_DINAMICAS.find(x=>Number(x.id)===Number(r.unidad_id)); const tipo=u?u.tipo:'Sin tipo'; porTipo[tipo]=(porTipo[tipo]||0)+ingresoDe(r); });
+  const tiposOrden=Object.entries(porTipo).sort((a,b)=>b[1]-a[1]);
+  const maxTipo=Math.max(...tiposOrden.map(x=>x[1]),1);
+  const htmlTipo=tiposOrden.length? '<div class="card"><h3 style="margin:0">🛏️ Qué tipo de habitación deja más plata</h3><p class="small">En el período elegido. Si Dormitorio rinde poco, capaz conviene subirle el precio o usarlo para voluntariado.</p>'+tiposOrden.map(([tipo,val])=>barraHorizontal(tipo, val, maxTipo, '#5a7a68', fmtCLP(val))).join('')+'</div>' : '<div class="card"><h3 style="margin:0">🛏️ Qué tipo deja más plata</h3><p class="small">Sin reservas en este período.</p></div>';
+  // 3) Noches por habitación — cuál se ocupa más
+  const porUnidad={}; lista.forEach(r=>{ const nombre=nombreUnidadPorId(r.unidad_id)||('Unidad '+(r.unidad_id??'?')); porUnidad[nombre]=(porUnidad[nombre]||0)+nochesDe(r); });
+  const unidadesOrden=Object.entries(porUnidad).sort((a,b)=>b[1]-a[1]);
+  const maxNoches=Math.max(...unidadesOrden.map(x=>x[1]),1);
+  const htmlUnidad=unidadesOrden.length? '<div class="card"><h3 style="margin:0">🏠 Noches por habitación — cuál se ocupa más</h3><p class="small">La que tiene más noches es tu mejor habitación. La que tiene casi 0, hay que moverla: precio, fotos o limpieza.</p>'+unidadesOrden.map(([nombre,val])=>barraHorizontal('Habitación '+nombre, val, maxNoches, '#d08a6a', val+' noches')).join('')+'</div>' : '<div class="card"><h3 style="margin:0">🏠 Noches por habitación</h3><p class="small">Sin noches en este período.</p></div>';
+  // 4) Pagantes vs Voluntariado — dona
+  const totalPers=lista.length||1; const pctPag=Math.round(pagantes.length/totalPers*100); const pctVol=100-pctPag;
+  const htmlDona='<div class="card"><h3 style="margin:0">👥 Pagantes vs Voluntariado</h3><p class="small">Voluntariado no paga, pero ocupa. Si voluntariado pasa el 40%, estás perdiendo plata de habitaciones.</p><div style="display:flex;gap:16px;align-items:center;margin-top:12px"><div style="width:110px;height:110px;border-radius:50%;background:conic-gradient(#5a7a68 0 '+pctPag+'%, #d9a441 '+pctPag+'% 100%);display:flex;align-items:center;justify-content:center"><div style="width:64px;height:64px;background:#1a2e26;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;text-align:center">'+pagantes.length+' pagantes</div></div><div><div><span style="display:inline-block;width:12px;height:12px;background:#5a7a68;border-radius:3px"></span> Pagantes: '+pagantes.length+' ('+pctPag+'%)</div><div style="margin-top:6px"><span style="display:inline-block;width:12px;height:12px;background:#d9a441;border-radius:3px"></span> Voluntariado: '+voluntarios.length+' ('+pctVol+'%) — $0</div></div></div></div>';
+  // 5) Gastos por categoría
+  const porCat={}; gastosPeriodo.forEach(g=>{ const cat=g.categoria||g.tipo||g.concepto||'Sin categoría'; porCat[cat]=(porCat[cat]||0)+Number(g.monto??g.total??g.valor??0); });
+  const catsOrden=Object.entries(porCat).sort((a,b)=>b[1]-a[1]); const maxCat=Math.max(...catsOrden.map(x=>x[1]),1);
+  const htmlGastos=catsOrden.length? '<div class="card"><h3 style="margin:0">💸 Gastos por categoría</h3><p class="small">Dónde se va la plata. Si un gasto se dispara, ahí está el problema.</p>'+catsOrden.map(([cat,val])=>barraHorizontal(cat, val, maxCat, '#c27a7a', fmtCLP(val))).join('')+'</div>' : '<div class="card"><h3 style="margin:0">💸 Gastos por categoría</h3><p class="small">Todavía no hay gastos cargados en la tabla gastos. Cuando cargues gastos con categoría, acá se ven.</p></div>';
+  // 6) Top huéspedes
+  const porHuesped={}; lista.forEach(r=>{ const n=nombreReserva(r); if(!porHuesped[n]) porHuesped[n]={total:0, noches:0, veces:0}; porHuesped[n].total+=ingresoDe(r); porHuesped[n].noches+=nochesDe(r); porHuesped[n].veces+=1; });
+  const top=Object.entries(porHuesped).sort((a,b)=>b[1].total-a[1].total).slice(0,5);
+  const htmlTop=top.length? '<div class="card"><h3 style="margin:0">⭐ Mejores huéspedes (top 5)</h3><p class="small">Los que más dejaron. Sirve para agradecerles o invitarlos a volver.</p>'+top.map(([n,v],i)=>'<div class="item"><span><b>'+(i+1)+'. '+n+'</b><span class="small"> — '+v.veces+' estadía'+(v.veces>1?'s':'')+' • '+v.noches+' noches</span></span><b>'+fmtCLP(v.total)+'</b></div>').join('')+'</div>' : '';
+  const kpi=(titulo, valor, sub, color)=>'<div class="card" style="margin:0"><div class="small">'+titulo+'</div><b style="font-size:30px;color:'+color+'">'+valor+'</b><div class="small">'+sub+'</div></div>';
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px">'
+    +kpi('💰 Ingresos', fmtCLP(ingresos), periodoTxt+' • '+pagantes.length+' reservas que pagan', '#5a7a68')
+    +kpi('💸 Gastos', fmtCLP(totalGastos), 'En el mismo período', '#c27a7a')
+    +kpi('📊 Neto (te queda)', fmtCLP(neto), neto>=0?'Vas bien ✓':'Ojo, gastaste más de lo que entró', neto>=0?'#5a7a68':'#c27a7a')
+    +kpi('🌙 Noches vendidas', noches+' noches', 'Ticket promedio: '+fmtCLP(ticket), '#d08a6a')
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">'+htmlMes+htmlDona+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">'+htmlTipo+htmlUnidad+'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px">'+htmlGastos+htmlTop+'</div>';
 }
 (async()=>{
   const {data}=await sb.auth.getSession();
