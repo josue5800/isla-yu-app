@@ -132,7 +132,7 @@ pre{background:#0f1f17;padding:12px;border-radius:12px;white-space:pre-wrap;word
 <label>CLAVE PUBLICA (sb_publishable_...)</label><input id="sbKey" value="sb_publishable_VIdDtM2CJpFhRkmZiOq6cw_CJQh12AL">
 <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big gold" id="btnConectar" onclick="conectar()">☁️ Conectar a Supabase</button><button class="btn-big sec" id="btnProbar" onclick="probarConexion()">🧪 Probar conexión</button></div>
 <div id="connMsg"></div><div id="testResult"></div>
-<p class="small">Para conectar necesitás haber iniciado sesión en <b>Usuarios</b> con tu cuenta de Supabase Auth.</p>
+<p class="small">Ya no tenés que apretar Conectar: al entrar a la página, si ya iniciaste sesión una vez, se conecta sola. Los botones de acá abajo son solo para probar la conexión si algo falla.</p>
 <button class="btn-big sec" onclick="desconectar()">Desconectar</button></div>
 </div>
 <div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn-big" onclick="exportar()">⬇ Exportar resumen mes (.txt)</button><button class="btn-big sec" onclick="copiarResumen()">⧉ Copiar resumen</button><button class="btn-big sec" onclick="restablecer()">↺ Recargar desde la nube</button><button class="btn-big sec" onclick="location.reload()">Recargar vista</button></div></div>
@@ -183,7 +183,45 @@ create policy "auth leen usuarios" on public.usuarios for select to authenticate
 <script>
 const SUPABASE_URL="https://xeikxptcyrkzdxgshgub.supabase.co";
 const SUPABASE_KEY="sb_publishable_VIdDtM2CJpFhRkmZiOq6cw_CJQh12AL";
-let sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:true, autoRefreshToken:true, detectSessionInUrl:true}});
+// Sesión siempre abierta: si Supabase restaura la sesión (o entraste en otra pestaña), conectar solo
+sb.auth.onAuthStateChange(async (evento, sesion)=>{
+  if(evento==='SIGNED_IN' && sesion?.user && !USER){
+    USER=sesion.user; await cargarRol(); actualizarSesionUI();
+    await conectarSolo();
+  }
+  if(evento==='SIGNED_OUT'){
+    USER=null; ROL='voluntario'; IS_ADMIN=false; CONNECTED=false; CACHE=[]; UNIDADES_DINAMICAS=[];
+    document.getElementById('sesionNombre').textContent='Sin sesión'; document.getElementById('rolPill').textContent='Sin sesión';
+    setBanner('● Conectá con tu cuenta para ver los datos de Isla Yu en la nube.','');
+    renderDashboard(); renderHab();
+  }
+});
+function actualizarSesionUI(){
+  if(!USER) return;
+  document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
+  document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
+  document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
+  document.getElementById('n-conta').style.display= IS_ADMIN?'':'none';
+  const lm=document.getElementById('loginMsg'); if(lm) msg('loginMsg','Sesión activa como '+USER.email+' — Rol: '+ROL+' ✓',true);
+}
+async function conectarSolo(){
+  // Conectar sin apretar ningún botón: probar 1 consulta liviana y marcar conectado
+  try{
+    const {error}=await sb.from('reservas').select('id').limit(1);
+    if(error) throw error;
+    CONNECTED=true;
+    setBanner('● Conectado a Supabase ✓ — Sesión: '+(USER?.email||'')+' — Rol: '+ROL,'ok');
+    const cs=document.getElementById('configSub'); if(cs) cs.textContent='Conectado ✓ Sesión siempre abierta';
+    await cargarTodo();
+    cargarUsuariosAdmin();
+    return true;
+  }catch(e){
+    CONNECTED=false;
+    setBanner('● Sesión iniciada, pero no se pudo conectar a la base. Revisá Config.','');
+    return false;
+  }
+}
 let USER=null, ROL='voluntario', IS_ADMIN=false, CONNECTED=false, CACHE=[];
 let UNIDADES_DINAMICAS=[];
 function msg(id,txt,ok){const e=document.getElementById(id); if(!e) return; e.className=ok?'okbox':'errbox'; e.textContent=txt;}
@@ -300,7 +338,7 @@ async function login(){
   if(!email||!pass){ msg('loginMsg','Falta email y contraseña.',false); return; }
   const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
   if(error){ msg('loginMsg','No entró: '+error.message,false); return; }
-  USER=data.user; await cargarRol(); msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true);
+  USER=data.user; await cargarRol(); actualizarSesionUI(); msg('loginMsg','Entraste como '+email+' — Rol: '+ROL+' ✓',true); await conectarSolo();
   document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
   document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza';
   document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu';
@@ -655,7 +693,7 @@ async function cargarContabilidad(){
 }
 (async()=>{
   const {data}=await sb.auth.getSession();
-  if(data.session){ USER=data.session.user; await cargarRol(); document.getElementById('sesionNombre').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; document.getElementById('sesionRol').textContent= ROL==='admin'?'Admin • Puede modificar':'Voluntario • Solo ver + limpieza'; document.getElementById('rolPill').textContent= ROL==='admin'?'Dueño Isla Yu':'Voluntario Isla Yu'; if(!IS_ADMIN) document.getElementById('n-conta').style.display='none'; cargarUsuariosAdmin(); }
+  if(data.session){ USER=data.session.user; await cargarRol(); actualizarSesionUI(); await conectarSolo(); } else { setBanner('● Sin sesión — Entrá con tu email en Usuarios, una sola vez. Después queda siempre abierta.',''); }
   const u=localStorage.getItem('islayu_sb_url'); const k=localStorage.getItem('islayu_sb_key'); if(u) document.getElementById('sbUrl').value=u; if(k) document.getElementById('sbKey').value=k;
   const hoy=new Date().toISOString().slice(0,10); const man=new Date(Date.now()+86400000).toISOString().slice(0,10);
   document.getElementById('ing').value=hoy; document.getElementById('sal').value=man; calc(); renderHab(); renderDashboard();
