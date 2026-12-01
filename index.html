@@ -185,6 +185,7 @@ const SUPABASE_URL="https://xeikxptcyrkzdxgshgub.supabase.co";
 const SUPABASE_KEY="sb_publishable_VIdDtM2CJpFhRkmZiOq6cw_CJQh12AL";
 let sb=window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let USER=null, ROL='voluntario', IS_ADMIN=false, CONNECTED=false, CACHE=[];
+let UNIDADES_DINAMICAS=[];
 function msg(id,txt,ok){const e=document.getElementById(id);e.className=ok?'okbox':'errbox';e.textContent=txt;}
 function setBanner(txt,cls){const b=document.getElementById('banner'); if(b){b.className='banner '+cls; b.textContent=txt;} const b2=document.getElementById('banner2'); if(b2){b2.className='banner '+cls; b2.textContent=txt;}}
 function show(v){
@@ -342,13 +343,8 @@ function renderHab(){
   // Ocultar form si no es admin
   const card=document.getElementById('cardAgregarUnidad'); if(card) card.style.display = IS_ADMIN ? '' : 'none';
   return;
-  // codigo viejo abajo, no se usa
-
-  [['Habitación 1','Individual','1 persona','Disponible'],['Habitación 2','Pareja / Doble','2 personas','Disponible'],['Habitación 3','Dormitorio','4 camas','Camas por separado'],['Cabaña 1','Cabaña','4 personas','Disponible'],['Casa 1','Casa','6 personas','Disponible']].forEach(h=>{const d=document.createElement('div');d.className='room';const b=document.createElement('b');b.textContent=h[0];const p=document.createElement('div');p.textContent=h[1]+' — '+h[2];const badge=document.createElement('span');badge.className='badge';badge.textContent=h[3];d.append(b,p,document.createElement('br'),badge);box.appendChild(d);});
-  const e=document.createElement('div');e.className='room';e.textContent='Habitación 3 — Camas: Cama 1 • Cama 2 • Cama 3 • Cama 4';box.appendChild(e);
 }
 
-let UNIDADES_DINAMICAS = [];
 async function cargarUnidades(){
   // Cargar desde Supabase si hay conexion, si no usar las fijas
   if(USER && CONNECTED){
